@@ -39,8 +39,8 @@ API部分```server.js```はDockerでまとめてogaserveへ。
 ## 開発・起動方法
 
 ```sh
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 ---
