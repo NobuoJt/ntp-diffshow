@@ -70,7 +70,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
         </div>
       </div>
 
-    <div style={{ position: 'relative', height: 320, width: 'fitContent', marginTop: 20, paddingLeft: 55, paddingRight: 40, boxSizing: 'border-box' }}>
+    <div style={{ position: 'relative', height: 320, width: 'fitContent', marginTop: 20, paddingLeft: 55, paddingRight: 40, boxSizing: 'border-box',minWidth: totalMinWidth+95 }}>
         
         {/* --- 【追加】Y軸目盛り & 水平グリッド線 --- */}
         <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, pointerEvents: 'none' , width: 'fitContent'}}>
@@ -180,6 +180,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
             pointerEvents: 'none',
             zIndex: 2,
             opacity: 0.8,
+            
           }}
         >
           <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, opacity: 0.8, color: '#a6e3a1', fontWeight: 'bold' }}>
