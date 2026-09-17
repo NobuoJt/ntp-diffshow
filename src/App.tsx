@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState,useMemo } from 'react'
 import './App.css'
 
 // NTPサーバーリスト型
@@ -27,7 +27,7 @@ interface Stats {
 
 // NTP over HTTP API (ローカルExpressサーバー経由)
 async function fetchNtpTime(host: string): Promise<{ time: Date; meta: Record<string, unknown> }> {
-  const res = await fetch(`https://ogaserve.pgw.jp:3001/api/ntp?host=${encodeURIComponent(host)}`)
+  const res = await fetch(`https://ntp.ogaserve.pgw.jp/v2?host=${encodeURIComponent(host)}`)
   if (!res.ok) throw new Error('API error')
   const data = await res.json()
   return { time: new Date(data.time), meta: { host } }
@@ -80,9 +80,7 @@ function toTimeStringWithMs(date: Date | null,digits: number = 3): string {
 function App() {
   const [servers, setServers] = useState<NtpServer[]>([])
   const [results, setResults] = useState<NtpResult[]>([])
-  const [stats, setStats] = useState<Stats>({ avg: 0, sigma: 0, filteredAvg: 0, filteredSigma: 0 })
   const [now, setNow] = useState<Date>(new Date())
-  const [csv, setCsv] = useState('')
   const [meta, setMeta] = useState<Record<string, unknown>[]>([])
   const timerRef = useRef<number | null>(null)
 
@@ -127,8 +125,8 @@ function App() {
   }, [servers])
 
   // 統計計算
-  useEffect(() => {
-    setStats(calcStats(results))
+  const stats = useMemo(() => {
+    return calcStats(results)
   }, [results])
 
   // ローカル時刻を毎秒更新
@@ -140,7 +138,7 @@ function App() {
   }, [])
 
   // CSV出力
-  useEffect(() => {
+  const csv = useMemo(() => {
     const header = ['name', 'host', 'ntp_time', 'diff_ms', 'dev.', 'sigma', 'filtered_dev.', 'filtered_sigma', 'error']
 
     const rows = results.map(r => [
@@ -154,7 +152,8 @@ function App() {
       stats.filteredSigma ? (((r.diffMs ?? 0) - stats.filteredAvg) / stats.filteredSigma) : 0,
       r.error ?? '',
     ])
-    setCsv([header, ...rows].map(row => row.join(',')).join('\n'))
+
+    return [header, ...rows].map(row => row.join(',')).join('\n')
   }, [results, stats])
 /*
                   <td>{(r.diffMs) ?? '-'}</td>
