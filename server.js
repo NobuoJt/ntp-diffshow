@@ -6,15 +6,21 @@ import fs from 'fs';
 
 const app = express();
 
+const majorVersion = 'v2'
+const packageVersion = JSON.parse(fs.readFileSync('package.json', 'utf8'))["version"];
+
+console.log(`Starting NTP API server version ${packageVersion}...`);
+
 // 1. 完全一致で許可するドメイン
 const allowedOrigins = [
   'https://ogaserve.pgw.jp',
-  'http://localhost:5173'
+  'http://localhost:5173',
+  'https://ntp-diffshow.pages.dev'
 ];
 
 // 2. 正規表現で許可するパターン（Cloudflare Pagesのサブドメイン全般）
 // https://*.ntp-diffshow.pages.dev にマッチします
-const pagesDevPattern = /^https:\/\/.*\.ntp-diffshow\.pages\.dev$/;
+const pagesDevPattern = /^https:\/\/.*\.*ntp-diffshow\.pages\.dev$/;
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -28,7 +34,7 @@ const corsOptions = {
     ) {
       callback(null, true);
     } else {
-      callback(new Error('CORSエラー: このドメインからのアクセスは許可されていません。'));
+      callback(new Error('CORSエラー: このドメインからのアクセスは許可されていません。('+origin)+")");
     }
   },
   methods: ['GET', 'POST', 'OPTIONS'],
@@ -38,16 +44,20 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-app.get('/v2', async (req, res) => {
+app.get('/'+majorVersion, async (req, res) => {
   const host = req.query.host;
-  if (!host) return res.status(400).json({ error: 'host required' });
+  if (!host) return res.status(400).json({ error: 'Host required', api_version: packageVersion });
   try {
     const client = new NTPClient(host, 123);
     const time = await client.getNetworkTime();
-    res.json({ time: time.toISOString(), host });
+    res.json({ time: time.toISOString(), host, api_version: packageVersion });
   } catch (e) {
-    res.status(500).json({ error: e.message || String(e) });
+    res.status(500).json({ error: e.message || String(e), api_version: packageVersion });
   }
+});
+
+app.get('/',async (req, res)=>{
+  res.status(404).json({ error: 'Query required', api_version: packageVersion });
 });
 
 const port = 3001;
