@@ -60,7 +60,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
   return (
-    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, overflow: 'scroll' , width: '80vw', boxSizing: 'border-box'}}>
+    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, overflow: 'scroll' , width: '80vw',minWidth: '480px', boxSizing: 'border-box'}}>
 
       {/* グラフタイトルの横に「時間の向き」の凡例を追加 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 ,width: 'fitContent'}}>
