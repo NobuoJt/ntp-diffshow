@@ -222,7 +222,7 @@ function App() {
           (推定現在時刻: ローカル+フィルタ後平均diff)
         </span>
       </h2>
-      <div style={{ fontSize: '1.5em', marginBottom: 16, fontFamily: 'monospace', letterSpacing: '0.05em' }}>
+      <div style={{ fontSize: '1.5em', marginBottom: 16, fontFamily: 'monospace', letterSpacing: '0.05em' ,maxWidth : '650px', margin: '0 auto'}}>
         <table style={{ width: '100%' }}>
           <tbody>
             <tr>
@@ -242,7 +242,7 @@ function App() {
           </tbody>
         </table>
       </div>
-      <table style={{ width: '100%', marginBottom: 24, borderCollapse: 'collapse' }}>
+      <table style={{ width: '100%', marginBottom: 24, borderCollapse: 'collapse' ,maxWidth : '650px', margin: '0 auto'}}>
         <thead>
           <tr>
             <th>サーバー名</th>
@@ -292,7 +292,7 @@ function App() {
               />
       <div style={{ height: 32 }} />
       <h3>取得時メタデータ</h3>
-      <table style={{ width: '100%', marginBottom: 24, borderCollapse: 'collapse', fontSize: '0.9em' }}>
+      <table style={{ width: '100%',maxWidth : '650px', margin: '0 auto', marginBottom: 24, borderCollapse: 'collapse', fontSize: '0.9em' }}>
         <thead>
           <tr>
             {meta[0] && Object.keys(meta[0]).map(k => <th key={k}>{k}</th>)}
