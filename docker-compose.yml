@@ -1,10 +1,11 @@
 version: '3.8'
 services:
-  ntp-diffshow:
-    build: .
-    volumes:
-      - /home/mario/nobuo/api/ntp/localhost-cert.pem:/app/localhost-cert.pem
-      - /home/mario/nobuo/api/ntp/localhost-key.pem:/app/localhost-key.pem
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: nobuojt/ntp-diffshow-api:0.0.2
+    container_name: ntp-diffshow-api
     ports:
       - "3001:3001"
     environment:
