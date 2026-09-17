@@ -41,23 +41,77 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   // 値をY軸のパーセンテージ位置（下からの%）に変換するヘルパー
   const getPercent = (val: number) => ((val - minY) / rangeY) * 100;
 
-  // 昇降順ソート
+  // 昇降順ソート：遅れている(-ms) → 進んでいる(+ms)
   const sortedData = [...graphData].sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
 
-  return (
-    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, color: '#cdd6f4' }}>
-      <h3 style={{ margin: '0 0 16px 0', fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
+  // --- 【追加】Y軸目盛り（Ticks）の動的計算 ---
+  // 5等分の目盛り値を生成 (例: +30ms, +15ms, 0ms, -15ms, -30ms)
+  const yTicks = Array.from({ length: 5 }).map((_, i) => {
+    const val = maxY - ((maxY - minY) / 4) * i;
+    return val;
+  });
 
-      {/* グラフ領域 */}
-      <div style={{ position: 'relative', height: 320, width: '100%', marginTop: 20 }}>
+  const COLUMN_MIN_WIDTH = 75;
+  const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
+
+  return (
+    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, overflowX: 'auto' }}>
+
+      {/* グラフタイトルの横に「時間の向き」の凡例を追加 */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
+        <div style={{ fontSize: 11, color: '#a6adc8', display: 'flex', gap: 12 }}>
+          <span style={{ color: '#f38ba8' }}>▲ 上/右: 進んでいる (+ms)</span>
+          <span style={{ color: '#89b4fa' }}>▼ 下/左: 遅れている (-ms)</span>
+        </div>
+      </div>
+
+    <div style={{ position: 'relative', height: 320, width: '100%', marginTop: 20, paddingLeft: 55, paddingRight: 40, boxSizing: 'border-box' }}>
         
+        {/* --- 【追加】Y軸目盛り & 水平グリッド線 --- */}
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, pointerEvents: 'none' }}>
+          {yTicks.map((tickVal, idx) => {
+            const pct = getPercent(tickVal);
+            return (
+              <React.Fragment key={idx}>
+                {/* グリッド線 */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 55,
+                    right: 40, // ★ 0 から 40 に変更
+                    bottom: `${pct}%`,
+                    borderTop: '1px solid rgba(255, 255, 255, 0.05)',
+                  }}
+                />
+                {/* 目盛りテキスト */}
+                <span
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    width: 48,
+                    textAlign: 'right',
+                    bottom: `${pct}%`,
+                    transform: 'translateY(50%)',
+                    fontSize: 10,
+                    color: '#6c7086',
+                    fontFamily: 'monospace',
+                  }}
+                >
+                  {withSign(tickVal, 0)}ms
+                </span>
+              </React.Fragment>
+            );
+          })}
+        </div>
+
         {/* --- 背景レイヤー：統計ガイドライン & 1σエリア --- */}
         {/* 1σ 信頼区間バンド (filteredSigma) */}
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
+            left: 55, // 左側の目盛り幅に合わせる
+            right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.filteredAvg - stats.filteredSigma)}%`,
             height: `${((stats.filteredSigma * 2) / rangeY) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
@@ -76,8 +130,8 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
         <div
           style={{
             position: 'absolute',
-            left: 0,
-            right: 0,
+            left: 55, // 左側の目盛り幅に合わせる
+            right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.avg)}%`,
             borderTop: '1.5px solid #f38ba8',
             pointerEvents: 'none',
@@ -89,12 +143,14 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
           </span>
         </div>
 
-        {/* --- データ表示レイヤー --- */}
-        <div
+            
+
+      <div
           style={{
             display: 'flex',
             height: '100%',
             width: '100%',
+            minWidth: totalMinWidth, // 項目数に応じた最小幅を確保！
             alignItems: 'stretch',
             gap: 12,
             position: 'relative',
@@ -120,6 +176,8 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
                   alignItems: 'center',
                   position: 'relative',
                   height: '100%',
+                  overflow: 'visible',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 {/* 個別プロット（エラーバー ＋ 中央ドット） */}
@@ -165,34 +223,28 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
                 <div
                   style={{
                     position: 'absolute',
-                    bottom: -55,
+                    top: '100%',
+                    left: '50%',
+                    transform: 'translateX(-50%)',
+                    paddingTop: 8,
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
-                    width: 'auto',
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  <span
-                    style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: '#cdd6f4',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'inherit',
-                      width: 'auto',
-                      rotate: '-15deg',
-                    }}
-                    title={d.name}
-                  >
+                  <span style={{ fontSize: 12, fontWeight: 600, color: '#cdd6f4' }} title={d.name}>
                     {d.name}
                   </span>
                   
-                  {/* 差分表示 */}
-                  <span style={{ fontSize: 10, color: toColorPogNeg(d.diff), marginTop: 2 }}>
+                  {/* 時間差のラベル付け（例: "+12ms (進み)" / "-5ms (遅れ)"） */}
+                  <span style={{ fontSize: 10, color: toColorPogNeg(d.diff), marginTop: 2, fontWeight: 500 }}>
                     {withSign(d.diff, 0)}ms
                   </span>
-                  
+                  <span style={{ fontSize: 9, color: (d.diff ?? 0) >= 0 ? '#f38ba8' : '#89b4fa' }}>
+                    {(d.diff ?? 0) > 0 ? '進み' : (d.diff ?? 0) < 0 ? '遅れ' : '一致'}
+                  </span>
+
                   {/* 平均からの乖離率 */}
                   <span style={{ fontSize: 9, color: '#89b4fa', opacity: 0.8 }}>
                     ({withSign(diffFromAvg, 0)}ms)
