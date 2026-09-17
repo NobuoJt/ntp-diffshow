@@ -59,10 +59,10 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
   return (
-    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, overflowX: 'auto' }}>
+    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, overflow: 'scroll' , width: '80vw', boxSizing: 'border-box'}}>
 
       {/* グラフタイトルの横に「時間の向き」の凡例を追加 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 ,width: 'fitContent'}}>
         <h3 style={{color: '#e0e0e0', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
         <div style={{ fontSize: 11, color: '#a6adc8', display: 'flex', gap: 12 }}>
           <span style={{ color: '#f38ba8' }}>▲ 上/右: 進んでいる (+ms)</span>
@@ -70,10 +70,10 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
         </div>
       </div>
 
-    <div style={{ position: 'relative', height: 320, width: '100%', marginTop: 20, paddingLeft: 55, paddingRight: 40, boxSizing: 'border-box' }}>
+    <div style={{ position: 'relative', height: 320, width: 'fitContent', marginTop: 20, paddingLeft: 55, paddingRight: 40, boxSizing: 'border-box' }}>
         
         {/* --- 【追加】Y軸目盛り & 水平グリッド線 --- */}
-        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, pointerEvents: 'none' , width: 'fitContent'}}>
           {yTicks.map((tickVal, idx) => {
             const pct = getPercent(tickVal);
             return (
@@ -86,6 +86,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
                     right: 40, // ★ 0 から 40 に変更
                     bottom: `${pct}%`,
                     borderTop: '1px solid rgba(255, 255, 255, 0.05)',
+                    width: '',
                   }}
                 />
                 {/* 目盛りテキスト */}
@@ -100,6 +101,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
                     fontSize: 10,
                     color: '#6c7086',
                     fontFamily: 'monospace',
+                    
                   }}
                 >
                   {withSign(tickVal, 0)}ms
