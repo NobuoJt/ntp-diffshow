@@ -49,12 +49,13 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   const sortedData = [...graphData].concat(local_origin).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
 
   // --- 【追加】Y軸目盛り（Ticks）の動的計算 ---
-  // 5等分の目盛り値を生成 (例: +30ms, +15ms, 0ms, -15ms, -30ms)
-  const yTicks = Array.from({ length: Math.max(5, (Math.max(Math.abs(stats.fastest), Math.abs(stats.slowest)) + stats.width) / 5) }).map((_, i) => {
-    const val = maxY - ((maxY - minY) / 5) * i;
+  // 5等分の目盛り値を生成 (例: +30ms, +15ms, 0ms, -15ms, -30ms) (min,0,maxを含むように調整)
+  const yTicksmax = Math.ceil(Math.max(stats.fastest, stats.slowest, 0));
+  const yTicksmin = Math.floor(Math.min(stats.fastest, stats.slowest, 0));
+  const yTicks = Array.from({ length: Math.ceil((yTicksmax - yTicksmin + 1)/5) }).map((_, i) => {
+    const val = 5 * i;
     return val;
   });
-  
   const COLUMN_MIN_WIDTH = 75;
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
