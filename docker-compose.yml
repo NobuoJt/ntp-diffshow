@@ -1,10 +1,9 @@
-version: '3.8'
 services:
   api:
     build:
       context: .
       dockerfile: Dockerfile
-    image: nobuojt/ntp-diffshow-api:0.0.2
+    image: nobuojt/ntp-diffshow-api:2.0.1
     container_name: ntp-diffshow-api
     ports:
       - "3001:3001"
