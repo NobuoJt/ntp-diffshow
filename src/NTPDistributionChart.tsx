@@ -28,7 +28,6 @@ interface DistributionChartProps {
 export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   graphData,
   stats,
-  toColorPogNeg,
   toColorSigma,
   withSign,
 }) => {
@@ -41,16 +40,21 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   // 値をY軸のパーセンテージ位置（下からの%）に変換するヘルパー
   const getPercent = (val: number) => ((val - minY) / rangeY) * 100;
 
+  // ローカル時間の基準点を追加（diff=0, sigma=0）
+  const local_origin: GraphDataItem[] = [
+      { name: 'Local', diff: 0, sigma: 0 },
+    ];
+
   // 昇降順ソート：遅れている(-ms) → 進んでいる(+ms)
-  const sortedData = [...graphData].sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
+  const sortedData = [...graphData].concat(local_origin).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
 
   // --- 【追加】Y軸目盛り（Ticks）の動的計算 ---
   // 5等分の目盛り値を生成 (例: +30ms, +15ms, 0ms, -15ms, -30ms)
-  const yTicks = Array.from({ length: 5 }).map((_, i) => {
-    const val = maxY - ((maxY - minY) / 4) * i;
+  const yTicks = Array.from({ length: Math.max(5, (Math.max(Math.abs(stats.fastest), Math.abs(stats.slowest)) + stats.width) / 5) }).map((_, i) => {
+    const val = maxY - ((maxY - minY) / 5) * i;
     return val;
   });
-
+  
   const COLUMN_MIN_WIDTH = 75;
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
@@ -274,16 +278,16 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
                   </span>
                   
                   {/* 時間差のラベル付け（例: "+12ms (進み)" / "-5ms (遅れ)"） */}
-                  <span style={{ fontSize: 10, color: toColorPogNeg(d.diff), marginTop: 2, fontWeight: 500 }}>
-                    {withSign(d.diff, 0)}ms
+                  <span style={{ fontSize: 10, color: (diffFromAvg ?? 0) >= 0 ? '#f38ba8' : '#89b4fa', marginTop: 2, fontWeight: 500 }}>
+                    {withSign(diffFromAvg, 0)}ms
                   </span>
-                  <span style={{ fontSize: 9, color: (d.diff ?? 0) >= 0 ? '#f38ba8' : '#89b4fa' }}>
-                    {(d.diff ?? 0) > 0 ? '進み' : (d.diff ?? 0) < 0 ? '遅れ' : '一致'}
+                  <span style={{ fontSize: 9, color: (diffFromAvg ?? 0) >= 0 ? '#f38ba8' : '#89b4fa' }}>
+                    {(diffFromAvg ?? 0) > 0 ? '進み' : (diffFromAvg ?? 0) < 0 ? '遅れ' : '一致'}
                   </span>
 
                   {/* 平均からの乖離率 */}
                   <span style={{ fontSize: 9, color: '#89b4fa', opacity: 0.8 }}>
-                    ({withSign(diffFromAvg, 0)}ms)
+                    ({withSign(d.diff, 0)}ms)
                   </span>
                 </div>
               </div>
