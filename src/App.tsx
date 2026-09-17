@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState,useMemo } from 'react'
 import './App.css'
+import { NTPDistributionChart } from './NTPDistributionChart';
 
 // NTPサーバーリスト型
 interface NtpServer {
@@ -23,26 +24,24 @@ interface Stats {
   sigma: number
   filteredAvg: number
   filteredSigma: number
-}
-
-// NTP over HTTP API (ローカルExpressサーバー経由)
-async function fetchNtpTime(host: string): Promise<{ time: Date; meta: Record<string, unknown> }> {
-  const res = await fetch(`https://ntp.ogaserve.pgw.jp/v2?host=${encodeURIComponent(host)}`)
-  if (!res.ok) throw new Error('API error')
-  const data = await res.json()
-  return { time: new Date(data.time), meta: { host } }
+  fastest: number
+  slowest: number
+  width: number
 }
 
 function calcStats(results: NtpResult[]): Stats {
   const diffs = results.map(r => r.diffMs).filter((v): v is number => v !== null)
-  if (diffs.length === 0) return { avg: 0, sigma: 0, filteredAvg: 0, filteredSigma: 0 }
+  if (diffs.length === 0) return { avg: 0, sigma: 0, filteredAvg: 0, filteredSigma: 0, fastest: 0, slowest: 0 ,width: 0}
   const avg = diffs.reduce((a, b) => a + b, 0) / diffs.length
   const sigma = Math.sqrt(diffs.reduce((a, b) => a + (b - avg) ** 2, 0) / diffs.length)
   // 1σ外を除外
   const filtered = diffs.filter(d => Math.abs(d - avg) <= sigma)
   const filteredAvg = filtered.length ? filtered.reduce((a, b) => a + b, 0) / filtered.length : 0
   const filteredSigma = filtered.length ? Math.sqrt(filtered.reduce((a, b) => a + (b - filteredAvg) ** 2, 0) / filtered.length) : 0
-  return { avg, sigma, filteredAvg, filteredSigma }
+  const fastest = Math.min(...diffs)
+  const slowest = Math.max(...diffs)
+  const width = slowest - fastest
+  return { avg, sigma, filteredAvg, filteredSigma,fastest,slowest ,width}
 }
 
 function toColorSigma(sigma: number) {
@@ -91,37 +90,78 @@ function App() {
       .then(setServers)
   }, [])
 
-  // NTP時刻取得（初回のみ）
+  // NTP時刻取得（タイムアウト処理 & まとめて状態更新）
   useEffect(() => {
     if (servers.length === 0) return
-    Promise.all(
-      servers.map(async (s) => {
-        try {
-          const { time, meta } = await fetchNtpTime(s.host)
-          return {
-            name: s.name,
-            host: s.host,
-            time,
-            diffMs: time.getTime() - Date.now(),
-            meta,
-          } as NtpResult
-        } catch (e) {
-          const err = e instanceof Error ? e : new Error(String(e))
-          return {
-            name: s.name,
-            host: s.host,
-            time: null,
-            diffMs: null,
-            meta: {},
-            error: err.message,
-          } as NtpResult
+
+    let isMounted = true
+    const buffer: NtpResult[] = []    // 結果をバッファに溜める
+    let timerId: number | null = null // デバウンス用タイマーID
+
+    // バッファに溜まった結果をまとめて state に反映する関数
+    const flushResults = () => {
+      if (!isMounted) return
+      setResults([...buffer])
+      setMeta(buffer.map(r => ({ name: r.name, ...r.meta })))
+    }
+
+    // 通信処理
+    const fetchPromises = servers.map(async (s) => {
+      // API呼び出しに5秒のタイムアウトを設定
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 5000)
+
+      let resItem: NtpResult
+      try {
+        const res = await fetch(
+          `https://ntp.ogaserve.pgw.jp/v2?host=${encodeURIComponent(s.host)}`,
+          { signal: controller.signal }
+        )
+        clearTimeout(timeoutId)
+
+        if (!res.ok) throw new Error('API error')
+        const data = await res.json()
+        const time = new Date(data.time)
+
+        resItem = {
+          name: s.name,
+          host: s.host,
+          time,
+          diffMs: time.getTime() - Date.now(),
+          meta: { host: s.host },
         }
-      })
-    ).then(res => {
-      setResults(res)
-      setMeta(res.map(r => ({ name: r.name, ...r.meta })))
-      console.log('NTP results:', res)
+      } catch (e) {
+        clearTimeout(timeoutId)
+        const err = e instanceof Error ? e : new Error(String(e))
+        const isTimeout = err.name === 'AbortError'
+        resItem = {
+          name: s.name,
+          host: s.host,
+          time: null,
+          diffMs: null,
+          meta: {},
+          error: isTimeout ? 'Timeout (5s)' : err.message,
+        }
+      }
+
+      // 取得できたものから順次バッファへ追加
+      buffer.push(resItem)
+
+      // 200ms デバウンス：連続応答時は画面更新をまとめ、最後に届いたタイミングで反映
+      if (timerId) clearTimeout(timerId)
+      timerId = window.setTimeout(flushResults, 200)
     })
+
+    // 全件完了時にも最終確定として flush
+    Promise.allSettled(fetchPromises).then(() => {
+      if (timerId) clearTimeout(timerId)
+      flushResults()
+    })
+
+    return () => {
+      isMounted = false
+      if (timerId) clearTimeout(timerId)
+    }
   }, [servers])
 
   // 統計計算
@@ -243,26 +283,13 @@ function App() {
         </tbody>
       </table>
       <h3>ばらつきグラフ</h3>
-      <div style={{ height: 120, width: '100%', marginBottom: 24, display: 'flex', alignItems: 'flex-end', gap: 8, position: 'relative', zIndex: 1 }}>
-        {graphData.sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0)).map((d) => (
-          <div key={d.name} style={{ flex: 1, textAlign: 'center', display: 'flex', flexDirection: 'column-reverse', alignItems: 'center', height: '100%' }}>
-            <div style={{
-              height: Math.abs(d.diff - stats.avg) / 2 + 10,
-              background: toColorSigma(Math.abs(d.diff- stats.avg)/ stats.sigma),
-              marginBottom: 0,
-              borderRadius: 0,
-              transition: 'height 0.5s',
-              zIndex: 2,
-              position: 'relative',
-              width: '100%',
-              minHeight: 0,
-            }} />
-            <div style={{ fontSize: 12, marginTop: 4 }}>{d.name}</div>
-            <div style={{ fontSize: 10, color: toColorPogNeg(d.diff) }}>{withSign(d.diff, 0)}ms</div>
-            <div style={{ fontSize: 10 ,color: toColorPogNeg((d.diff - stats.avg)) }}>{withSign(d.diff - stats.avg, 0)}ms</div>
-          </div>
-        ))}
-      </div>
+        <NTPDistributionChart
+                graphData={graphData}
+                stats={stats}
+                toColorPogNeg={toColorPogNeg}
+                toColorSigma={toColorSigma}
+                withSign={withSign}
+              />
       <div style={{ height: 32 }} />
       <h3>取得時メタデータ</h3>
       <table style={{ width: '100%', marginBottom: 24, borderCollapse: 'collapse', fontSize: '0.9em' }}>
