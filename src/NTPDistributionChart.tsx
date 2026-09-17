@@ -59,7 +59,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
 
       {/* グラフタイトルの横に「時間の向き」の凡例を追加 */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
+        <h3 style={{color: '#e0e0e0', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
         <div style={{ fontSize: 11, color: '#a6adc8', display: 'flex', gap: 12 }}>
           <span style={{ color: '#f38ba8' }}>▲ 上/右: 進んでいる (+ms)</span>
           <span style={{ color: '#89b4fa' }}>▼ 下/左: 遅れている (-ms)</span>
@@ -126,6 +126,43 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
           </span>
         </div>
 
+        {/* 1σ 信頼区間バンド (sigma) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 55, // 左側の目盛り幅に合わせる
+            right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
+            bottom: `${getPercent(stats.filteredAvg - stats.sigma)}%`,
+            height: `${((stats.sigma * 2) / rangeY) * 100}%`,
+            background: 'rgba(166, 227, 161, 0.08)',
+            borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
+            borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
+            pointerEvents: 'none',
+            zIndex: 1,
+          }}
+        >
+          <span style={{ position: 'absolute', right: 8, top: 2, fontSize: 10, color: '#a6e3a1', opacity: 0.8 }}>
+            1σ
+          </span>
+        </div>
+
+        {/* 全体平均線 (filteredAvg) */}
+        <div
+          style={{
+            position: 'absolute',
+            left: 55, // 左側の目盛り幅に合わせる
+            right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
+            bottom: `${getPercent(stats.filteredAvg)}%`,
+            borderTop: '1.5px solid #f38ba8',
+            pointerEvents: 'none',
+            zIndex: 2,
+          }}
+        >
+          <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, color: '#f38ba8', fontWeight: 'bold' }}>
+            Filtered AVG: {withSign(stats.filteredAvg, 1)}ms
+          </span>
+        </div>
+
         {/* 全体平均線 (avg) */}
         <div
           style={{
@@ -133,17 +170,16 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.avg)}%`,
-            borderTop: '1.5px solid #f38ba8',
+            borderTop: '1.5px solid #a6e3a1',
             pointerEvents: 'none',
             zIndex: 2,
+            opacity: 0.8,
           }}
         >
-          <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, color: '#f38ba8', fontWeight: 'bold' }}>
+          <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, opacity: 0.8, color: '#a6e3a1', fontWeight: 'bold' }}>
             AVG: {withSign(stats.avg, 1)}ms
           </span>
         </div>
-
-            
 
       <div
           style={{
@@ -200,7 +236,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
                       height: `${Math.max(sigmaHeightPct, 0.5)}%`,
                       width: 4,
                       background: sigmaColor,
-                      opacity: 0.6,
+                      opacity: 0.2,
                       borderRadius: 2,
                     }}
                   />
