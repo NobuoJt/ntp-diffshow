@@ -258,7 +258,7 @@ function App() {
         <tbody>
           {results
             .slice()
-            .sort((a, b) => (a.diffMs ?? 0) - (b.diffMs ?? 0))
+            .sort((a, b) =>- (a.diffMs ?? 0) + (b.diffMs ?? 0))
             .map((r) => {
               const sigmaVal = stats.sigma ? (((r.diffMs ?? 0) - stats.avg) / stats.sigma) : 0
 
