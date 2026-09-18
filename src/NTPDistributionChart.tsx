@@ -20,10 +20,11 @@ interface Stats {
 interface DistributionChartProps {
   graphData: GraphDataItem[];
   stats: Stats;
-  toColorPogNeg: (val: number) => string;
   toColorSigma: (val: number) => string;
   withSign: (val: number | null|string, digits: number) => string|number;
 }
+
+const LOCAL_ORIGIN: GraphDataItem = { name: 'Local', diff: 0, sigma: 0 };
 
 export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   graphData,
@@ -76,8 +77,11 @@ const containerRef = React.useRef<HTMLDivElement>(null);
     container.scrollTop = Math.max(0, targetScrollTop);
   }, [stats.fastest, stats.slowest, chartHeight,getPercent]);
 
-  const local_origin: GraphDataItem[] = [{ name: 'Local', diff: 0, sigma: 0 }];
-  const sortedData = [...graphData].concat(local_origin).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
+  const sortedData = React.useMemo(() => 
+    [...graphData]
+      .concat(LOCAL_ORIGIN)
+      .sort((a, b) => 
+        (a.diff ?? 0) - (b.diff ?? 0)),[graphData]);
   const COLUMN_MIN_WIDTH = 75;
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
@@ -167,7 +171,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.filteredAvg - stats.filteredSigma)}%`,
-            height: `${((stats.filteredSigma * 2) / VIEWPORT_HEIGHT) * 100}%`,
+            height: `${((stats.filteredSigma * 2) / totalRange) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
             borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
             borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
@@ -187,7 +191,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.filteredAvg - stats.sigma)}%`,
-            height: `${((stats.sigma * 2) / VIEWPORT_HEIGHT) * 100}%`,
+            height: `${((stats.sigma * 2) / totalRange) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
             borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
             borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
@@ -248,17 +252,17 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             zIndex: 3,
           }}
         >
-          {sortedData.map((d) => {
+          {sortedData.map((d,idx) => {
             if (d.diff === null) return null;
 
             const diffCenterPct = getPercent(d.diff);
-            const sigmaHeightPct = ((d.sigma * 2) / chartHeight) * 100;
+            const sigmaHeightPct = ((d.sigma * 2) / totalRange) * 100;
             const diffFromAvg = d.diff - stats.avg;
             const sigmaColor = toColorSigma(Math.abs(diffFromAvg) / (stats.sigma || 1));
 
             return (
               <div
-                key={d.name}
+                key={`${d.name}-${idx}`}
                 style={{
                   flex: 1,
                   display: 'flex',

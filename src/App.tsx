@@ -286,7 +286,6 @@ function App() {
         <NTPDistributionChart
                 graphData={graphData}
                 stats={stats}
-                toColorPogNeg={toColorPogNeg}
                 toColorSigma={toColorSigma}
                 withSign={withSign}
               />
