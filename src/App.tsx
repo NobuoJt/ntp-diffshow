@@ -218,8 +218,8 @@ function App() {
       <h1>NTP Diff Show</h1>
       <h2 style={{ fontSize: '3em', margin: '0.5em 0', fontFamily: 'monospace', letterSpacing: '0.05em' }}>
         {toTimeStringWithMs(new Date(now.getTime() + stats.filteredAvg),1)}<br />
-        <span style={{ fontSize: '0.5em', color: '#888', fontFamily: 'sans-serif' }}>
-          (推定現在時刻: ローカル+フィルタ後平均diff)
+        <span style={{ fontSize: '0.5em', color: '#888', fontFamily: 'sans-serif' ,overflowWrap: 'anywhere', wordBreak: 'keep-all'}}>
+          推定現在時刻: <wbr /> <span style={{ display: 'inline-block' }}>ローカル+フィルタ後平均diff</span>
         </span>
       </h2>
       <div style={{ fontSize: '1.5em', marginBottom: 16, fontFamily: 'monospace', letterSpacing: '0.05em' ,maxWidth : '650px', margin: '0 auto'}}>
