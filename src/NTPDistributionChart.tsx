@@ -148,7 +148,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
             zIndex: 1,
           }}
         >
-          <span style={{ position: 'absolute', right: 8, top: 2, fontSize: 10, color: '#a6e3a1', opacity: 0.8 }}>
+          <span style={{ position: 'absolute', right: 'calc(8px + 6em)', top: 2, fontSize: 10, color: '#a6e3a1', opacity: 0.8 }}>
             1σ
           </span>
         </div>
@@ -184,7 +184,7 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
             
           }}
         >
-          <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, opacity: 0.8, color: '#a6e3a1', fontWeight: 'bold' }}>
+          <span style={{ position: 'absolute', left: 'calc(8px + 11em)', bottom: 2, fontSize: 10, opacity: 0.8, color: '#a6e3a1', fontWeight: 'bold' }}>
             AVG: {withSign(stats.avg, 1)}ms
           </span>
         </div>
