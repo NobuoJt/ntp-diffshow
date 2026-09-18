@@ -50,12 +50,18 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
 
   // --- 【追加】Y軸目盛り（Ticks）の動的計算 ---
   // 5等分の目盛り値を生成 (例: +30ms, +15ms, 0ms, -15ms, -30ms) (min,0,maxを含むように調整)
-  const yTicksmax = Math.ceil(Math.max(stats.fastest, stats.slowest, 0));
-  const yTicksmin = Math.floor(Math.min(stats.fastest, stats.slowest, 0));
-  const yTicks = Array.from({ length: Math.ceil((yTicksmax - yTicksmin + 1)/5) }).map((_, i) => {
-    const val = 5 * i;
-    return val;
-  });
+// 1. 真の最小値と最大値を算出（0を必ず含める）
+const minVal = Math.floor(Math.min(stats.fastest, stats.slowest, 0));
+const maxVal = Math.ceil(Math.max(stats.fastest, stats.slowest, 0));
+
+
+const step = 5
+
+// 3. minVal から maxVal までの目盛り配列を生成
+const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
+  return Math.round(minVal + step * i);
+});
+
   const COLUMN_MIN_WIDTH = 75;
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
