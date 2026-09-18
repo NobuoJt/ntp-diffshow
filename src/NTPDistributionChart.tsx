@@ -30,57 +30,97 @@ export const NTPDistributionChart: React.FC<DistributionChartProps> = ({
   stats,
   toColorSigma,
   withSign,
-}) => {
-  // 描画範囲の算出（最小値〜最大値にゆとりを持たせる）
-  const padding = (stats.width || 100) * 0.15;
-  const minY = stats.fastest - padding;
-  const maxY = stats.slowest + padding;
-  const rangeY = maxY - minY || 1;
+}) =>{
+const containerRef = React.useRef<HTMLDivElement>(null);
 
-  // 値をY軸のパーセンテージ位置（下からの%）に変換するヘルパー
-  const getPercent = (val: number) => ((val - minY) / rangeY) * 100;
+  // 1. 表示枠の固定高さ (px)
+  const VIEWPORT_HEIGHT = 320;
 
-  // ローカル時間の基準点を追加（diff=0, sigma=0）
-  const local_origin: GraphDataItem[] = [
-      { name: 'Local', diff: 0, sigma: 0 },
-    ];
+  // 2. データ実効範囲の min/max（5ms刻みに丸める）
+  const dataMin = Math.floor(Math.min(stats.fastest, stats.slowest) / 5) * 5;
+  const dataMax = Math.ceil(Math.max(stats.fastest, stats.slowest) / 5) * 5;
+  const dataRange = dataMax - dataMin || 5; // 差が0の場合のフォールバック
 
-  // 昇降順ソート：遅れている(-ms) → 進んでいる(+ms)
+  // 3. 全体範囲 (0ms を含む) の min/max
+  const minVal = Math.floor(Math.min(stats.fastest, stats.slowest, 0) / 5) * 5;
+  const maxVal = Math.ceil(Math.max(stats.fastest, stats.slowest, 0) / 5) * 5;
+  const totalRange = maxVal - minVal || 5;
+
+  // 4. データ範囲 (dataRange) が VIEWPORT_HEIGHT にぴったり収まる pixelsPerStep を算出
+  const step = 5;
+  const pixelsPerStep = (VIEWPORT_HEIGHT / (dataRange / step));
+
+  // 5. 全体範囲を描画するための総高さ (chartHeight) を決定
+  const tickCount = Math.round(totalRange / step);
+  const chartHeight = tickCount * pixelsPerStep;
+
+  // 全体範囲における%計算ヘルパー
+  const getPercent = React.useCallback((val: number) => ((val - minVal) / totalRange) * 100, [minVal, totalRange]);
+
+// 5ms刻みの目盛り配列を生成
+  const yTicks = Array.from({ length: tickCount + 1 }, (_, i) => minVal + i * step);
+
+  // 3. 初期表示時に「データが存在する位置」へ自動スクロール
+  React.useLayoutEffect(() => {
+    if (!containerRef.current) return;
+
+    // データの実効的な中心値（fastestとslowestの中間）
+    const dataCenter = (stats.fastest + stats.slowest) / 2;
+    const centerPct = getPercent(dataCenter);
+
+    // 全体の高さから表示領域の中央に来るように scrollTop を設定
+    const container = containerRef.current;
+    const targetScrollTop = 
+      chartHeight * (1 - centerPct / 100) - container.clientHeight / 2;
+
+    container.scrollTop = Math.max(0, targetScrollTop);
+  }, [stats.fastest, stats.slowest, chartHeight,getPercent]);
+
+  const local_origin: GraphDataItem[] = [{ name: 'Local', diff: 0, sigma: 0 }];
   const sortedData = [...graphData].concat(local_origin).sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0));
-
-  // --- 【追加】Y軸目盛り（Ticks）の動的計算 ---
-  // 5等分の目盛り値を生成 (例: +30ms, +15ms, 0ms, -15ms, -30ms) (min,0,maxを含むように調整)
-// 1. 真の最小値と最大値を算出（0を必ず含める）
-const minVal = Math.floor(Math.min(stats.fastest, stats.slowest, 0));
-const maxVal = Math.ceil(Math.max(stats.fastest, stats.slowest, 0));
-
-
-const step = 5
-
-// 3. minVal から maxVal までの目盛り配列を生成
-const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
-  return Math.round(minVal + step * i);
-});
-
   const COLUMN_MIN_WIDTH = 75;
   const totalMinWidth = sortedData.length * COLUMN_MIN_WIDTH;
 
   return (
-    <div style={{ background: '#1e1e2e', padding: 20, borderRadius: 12, overflow: 'scroll' , width: '80vw',minWidth: '480px', boxSizing: 'border-box'}}>
-
-      {/* グラフタイトルの横に「時間の向き」の凡例を追加 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 ,width: 'fitContent'}}>
-        <h3 style={{color: '#e0e0e0', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
+    <div
+      id="error-chart"
+      ref={containerRef}
+      style={{
+        background: '#1e1e2e',
+        padding: 20,
+        borderRadius: 12,
+        overflowY: 'auto', // Y軸方向のスクロールを有効化
+        maxHeight: 380,   // 表示枠の固定高（必要に応じて調整）
+        width: '80vw',
+        minWidth: '480px',
+        boxSizing: 'border-box',
+        position: 'relative',
+      }}
+    >
+      {/* グラフヘッダー */}
+      <div id="error-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <h3 style={{ color: '#e0e0e0', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
         <div style={{ fontSize: 11, color: '#a6adc8', display: 'flex', gap: 12 }}>
           <span style={{ color: '#f38ba8' }}>▲ 上/右: 進んでいる (+ms)</span>
           <span style={{ color: '#89b4fa' }}>▼ 下/左: 遅れている (-ms)</span>
         </div>
       </div>
 
-    <div style={{ position: 'relative', height: 320, width: 'fitContent', marginTop: 20, paddingLeft: 55, paddingRight: 40, boxSizing: 'border-box',minWidth: totalMinWidth+95 }}>
-        
-        {/* --- 【追加】Y軸目盛り & 水平グリッド線 --- */}
-        <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, pointerEvents: 'none' , width: 'fitContent'}}>
+      {/* グラフ本体（目盛り全体に応じた動的な高さ） */}
+      <div
+        id="error-chart-body"
+        style={{
+          position: 'relative',
+          height: chartHeight, // 目盛り全体の総高さ
+          marginTop: 20,
+          paddingLeft: 55,
+          paddingRight: 40,
+          boxSizing: 'border-box',
+          minWidth: totalMinWidth + 95,
+        }}
+      >
+        {/* Y軸目盛り & 水平グリッド線 */}
+        <div id="error-chart-y-axis" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, right: 0, pointerEvents: 'none' }}>
           {yTicks.map((tickVal, idx) => {
             const pct = getPercent(tickVal);
             return (
@@ -90,10 +130,11 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
                   style={{
                     position: 'absolute',
                     left: 55,
-                    right: 40, // ★ 0 から 40 に変更
+                    right: 40,
                     bottom: `${pct}%`,
-                    borderTop: '1px solid rgba(255, 255, 255, 0.05)',
-                    width: '',
+                    borderTop: tickVal === 0 
+                      ? '1px dashed rgba(255, 255, 255, 0.4)' // 0msの線を強調
+                      : '1px solid rgba(255, 255, 255, 0.05)',
                   }}
                 />
                 {/* 目盛りテキスト */}
@@ -106,9 +147,9 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
                     bottom: `${pct}%`,
                     transform: 'translateY(50%)',
                     fontSize: 10,
-                    color: '#6c7086',
+                    color: tickVal === 0 ? '#cdd6f4' : '#6c7086',
                     fontFamily: 'monospace',
-                    
+                    fontWeight: tickVal === 0 ? 'bold' : 'normal',
                   }}
                 >
                   {withSign(tickVal, 0)}ms
@@ -126,7 +167,7 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.filteredAvg - stats.filteredSigma)}%`,
-            height: `${((stats.filteredSigma * 2) / rangeY) * 100}%`,
+            height: `${((stats.filteredSigma * 2) / VIEWPORT_HEIGHT) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
             borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
             borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
@@ -146,7 +187,7 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `${getPercent(stats.filteredAvg - stats.sigma)}%`,
-            height: `${((stats.sigma * 2) / rangeY) * 100}%`,
+            height: `${((stats.sigma * 2) / VIEWPORT_HEIGHT) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
             borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
             borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
@@ -195,7 +236,7 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
           </span>
         </div>
 
-      <div
+        <div
           style={{
             display: 'flex',
             height: '100%',
@@ -211,7 +252,7 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
             if (d.diff === null) return null;
 
             const diffCenterPct = getPercent(d.diff);
-            const sigmaHeightPct = ((d.sigma * 2) / rangeY) * 100;
+            const sigmaHeightPct = ((d.sigma * 2) / chartHeight) * 100;
             const diffFromAvg = d.diff - stats.avg;
             const sigmaColor = toColorSigma(Math.abs(diffFromAvg) / (stats.sigma || 1));
 
@@ -307,7 +348,7 @@ const yTicks = Array.from({ length: 2+(maxVal - minVal)/5}).map((_, i) => {
       </div>
 
       {/* 下部スペーサー（ラベル食い込み防止） */}
-      <div style={{ height: 60 }} />
+      <div id="error-chart-footer" style={{ height: 60 }} />
     </div>
   );
 };
