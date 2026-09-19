@@ -37,6 +37,8 @@ const containerRef = React.useRef<HTMLDivElement>(null);
   // 1. 表示枠の固定高さ (px)
   const VIEWPORT_HEIGHT = 320;
 
+  const LAVEL_HEIGHT = 60; // 下部ラベルの高さ（px）
+
   // 2. データ実効範囲の min/max（5ms刻みに丸める）
   const dataMin = Math.floor(Math.min(stats.fastest, stats.slowest) / 5) * 5;
   const dataMax = Math.ceil(Math.max(stats.fastest, stats.slowest) / 5) * 5;
@@ -72,7 +74,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
     // 全体の高さから表示領域の中央に来るように scrollTop を設定
     const container = containerRef.current;
     const targetScrollTop = 
-      chartHeight * (1 - centerPct / 100) - container.clientHeight / 2;
+      chartHeight * (1 - centerPct / 100) - container.clientHeight / 2 + LAVEL_HEIGHT;
 
     container.scrollTop = Math.max(0, targetScrollTop);
   }, [stats.fastest, stats.slowest, chartHeight,getPercent]);
@@ -102,7 +104,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
       }}
     >
       {/* グラフヘッダー */}
-      <div id="error-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+      <div id="error-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 ,position: 'sticky', top: 0, background: '#1e1e2e', zIndex: 10, paddingBottom: 8}}>
         <h3 style={{ color: '#e0e0e0', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
         <div style={{ fontSize: 11, color: '#a6adc8', display: 'flex', gap: 12 }}>
           <span style={{ color: '#f38ba8' }}>▲ 上/右: 進んでいる (+ms)</span>
@@ -119,6 +121,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
           marginTop: 20,
           paddingLeft: 55,
           paddingRight: 40,
+          marginBottom: -60, // 下部ラベルのための余白
           boxSizing: 'border-box',
           minWidth: totalMinWidth + 95,
         }}
@@ -135,7 +138,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                     position: 'absolute',
                     left: 55,
                     right: 40,
-                    bottom: `${pct}%`,
+                    bottom: `calc(${pct}% + ${LAVEL_HEIGHT}px)`,
                     borderTop: tickVal === 0 
                       ? '1px dashed rgba(255, 255, 255, 0.4)' // 0msの線を強調
                       : '1px solid rgba(255, 255, 255, 0.05)',
@@ -148,7 +151,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                     left: 0,
                     width: 48,
                     textAlign: 'right',
-                    bottom: `${pct}%`,
+                    bottom: `calc(${pct}% + ${LAVEL_HEIGHT}px)`,
                     transform: 'translateY(50%)',
                     fontSize: 10,
                     color: tickVal === 0 ? '#cdd6f4' : '#6c7086',
@@ -170,7 +173,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             position: 'absolute',
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
-            bottom: `${getPercent(stats.filteredAvg - stats.filteredSigma)}%`,
+            bottom: `calc(${getPercent(stats.filteredAvg - stats.filteredSigma)}% + ${LAVEL_HEIGHT}px)`,
             height: `${((stats.filteredSigma * 2) / totalRange) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
             borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
@@ -190,7 +193,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             position: 'absolute',
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
-            bottom: `${getPercent(stats.filteredAvg - stats.sigma)}%`,
+            bottom: `calc(${getPercent(stats.filteredAvg - stats.sigma)}% + ${LAVEL_HEIGHT}px)`,
             height: `${((stats.sigma * 2) / totalRange) * 100}%`,
             background: 'rgba(166, 227, 161, 0.08)',
             borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
@@ -210,7 +213,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             position: 'absolute',
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
-            bottom: `${getPercent(stats.filteredAvg)}%`,
+            bottom: `calc(${getPercent(stats.filteredAvg)}% + ${LAVEL_HEIGHT}px)`,
             borderTop: '1.5px solid #f38ba8',
             pointerEvents: 'none',
             zIndex: 2,
@@ -227,7 +230,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             position: 'absolute',
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
-            bottom: `${getPercent(stats.avg)}%`,
+            bottom: `calc(${getPercent(stats.avg)}% + ${LAVEL_HEIGHT}px)`,
             borderTop: '1.5px solid #a6e3a1',
             pointerEvents: 'none',
             zIndex: 2,
@@ -279,7 +282,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                 <div
                   style={{
                     position: 'absolute',
-                    bottom: `${diffCenterPct}%`,
+                    bottom: `calc(${diffCenterPct}% + ${LAVEL_HEIGHT}px)`,
                     width: '100%',
                     display: 'flex',
                     justifyContent: 'center',
@@ -316,12 +319,14 @@ const containerRef = React.useRef<HTMLDivElement>(null);
 
                 {/* 下部ラベル情報 */}
                 <div
+                  id={`label-${d.name}-${idx}`}
                   style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: '50%',
-                    transform: 'translateX(-50%)',
-                    paddingTop: 8,
+                    position: 'sticky',
+                    marginTop: 60,
+                    marginBottom: -60,
+                    paddingTop:60,
+                    bottom: 0,
+                    zIndex: 4,
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -352,7 +357,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
       </div>
 
       {/* 下部スペーサー（ラベル食い込み防止） */}
-      <div id="error-chart-footer" style={{ height: 60 }} />
+      {/* <div id="error-chart-footer" style={{ height: 60 }} /> */}
     </div>
   );
 };

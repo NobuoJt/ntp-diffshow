@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState,useMemo } from 'react'
 import './App.css'
 import { NTPDistributionChart } from './NTPDistributionChart';
+import { version } from '../package.json' with { type: 'json' } 
 
 // NTPサーバーリスト型
 interface NtpServer {
@@ -309,6 +310,9 @@ function App() {
       </table>
       <h3>CSV出力</h3>
       <textarea style={{ width: '100%', height: 120, fontFamily: 'monospace', fontSize: '1.1em', letterSpacing: '0.05em' }} value={csv} readOnly />
+      <footer>
+        <p>NTP Diff Show<span style={{ color: '#f38ba8', fontWeight: 'bold' }}> Ver.{version}</span>. </p>
+      </footer>
     </div>
   )
 }
