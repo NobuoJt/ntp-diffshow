@@ -25,8 +25,8 @@
 API部分```server.js```はDockerでまとめてogaserveへ。  
 
 - GitHubのソースをコンテナ化。
-- `docker compose up --build `でビルド。
-- `systemctl start nobuo_ntp_api.service`で起動。  
+- ```docker compose up --build ```でビルド。
+- ```systemctl start nobuo_ntp_api.service```で起動。  
   - 内部的には`docker run --rm --init -p 3001:3001  nobuojt/ntp-diffshow-api:<tag>`で起動。  
   でAPIサーバー展開・起動。
 
