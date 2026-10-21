@@ -18,8 +18,8 @@ importers:
         specifier: 0.0.1-security
         version: 0.0.1-security
       ntpclient:
-        specifier: ^1.16.6
-        version: 1.16.6
+        specifier: ^1.16.8
+        version: 1.16.8
       react:
         specifier: ^19.1.0
         version: 19.3.0
@@ -916,8 +916,8 @@ packages:
     resolution: {integrity: sha512-x0InOIyzgdk+eyaWaRJFH5snEtiImgBgblZ2CyPrLmqqcuMQkEvcDPHbzqbD8eDsSeJbVOjn+crzyzHaM4D+/A==}
     engines: {node: '>=18'}
 
-  ntpclient@1.16.6:
-    resolution: {integrity: sha512-Tk3golExZl6y5QMg6cM1sf0cr+REDGLW1vcOfWAnD82822c+UzrANc++Vzt/oqV++93tYP1O6/lMV71X4vObLg==}
+  ntpclient@1.16.8:
+    resolution: {integrity: sha512-p2vadtm5eC1hgl1aAjWBhG5mZO/DBYBWuOGRoohKqRGqutwdslivK0mP4Gkj+UiJarzhE1oX6MQdAIJjRKomTQ==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -2028,7 +2028,7 @@ snapshots:
 
   node-releases@2.0.56: {}
 
-  ntpclient@1.16.6:
+  ntpclient@1.16.8:
     dependencies:
       commander: 15.0.0
 
