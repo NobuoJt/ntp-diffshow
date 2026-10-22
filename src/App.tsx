@@ -115,7 +115,7 @@ function App() {
       let resItem: NtpResult
       try {
         const res = await fetch(
-          `https://ntp.ogaserve.pgw.jp/v2?host=${encodeURIComponent(s.host)}`,
+          `https://ntp.nobuo.pgw.jp/v2?host=${encodeURIComponent(s.host)}`,
           { signal: controller.signal }
         )
         clearTimeout(timeoutId)

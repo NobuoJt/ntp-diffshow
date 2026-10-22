@@ -15,12 +15,15 @@ console.log(`Starting NTP API server version ${packageVersion}...`);
 const allowedOrigins = [
   'https://ogaserve.pgw.jp',
   'http://localhost:5173',
-  'https://ntp-diffshow.pages.dev'
+  'https://ntp-diffshow.pages.dev',
+  'https://ntp.nobuo.pgw.jp'
 ];
 
-// 2. 正規表現で許可するパターン（Cloudflare Pagesのサブドメイン全般）
+// 2. 正規表現で許可するパターン（Cloudflare Pagesのサブドメイン全般、および nobuo.pgw.jp 配下の全サブドメイン）
 // https://*.ntp-diffshow.pages.dev にマッチします
-const pagesDevPattern = /^https:\/\/.*\.*ntp-diffshow\.pages\.dev$/;
+const pagesDevPattern = /^https:\/\/.*\.ntp-diffshow\.pages\.dev$/;
+// https://<sub>.nobuo.pgw.jp（Pages カスタムドメイン・nginx 終端）にマッチします
+const nobuoPattern = /^https:\/\/[a-z0-9-]+\.nobuo\.pgw\.jp$/;
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -30,7 +33,8 @@ const corsOptions = {
     if (
       !origin ||
       allowedOrigins.includes(origin) ||
-      pagesDevPattern.test(origin)
+      pagesDevPattern.test(origin) ||
+      nobuoPattern.test(origin)
     ) {
       callback(null, true);
     } else {
