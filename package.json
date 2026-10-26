@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "node --test test/"
+    "test": "node --test test/*.test.cjs"
   },
   "dependencies": {
     "cors": "^2.8.5",
