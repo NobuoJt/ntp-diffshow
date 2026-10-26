@@ -71,7 +71,7 @@ export { app };
 
 const isMain = process.argv[1] === fileURLToPath(import.meta.url);
 if (isMain) {
-  http.createServer(app).listen(port, '0.0.0.0', () => {
+  http.createServer(app).listen(port, '127.0.0.1', () => {
     console.log(`NTP API server running at http://localhost:${port}`);
   });
 }
