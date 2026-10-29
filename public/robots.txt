@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ntpdiff.nobuo.pgw.jp/sitemap.xml

@@ -13,32 +13,33 @@
 
 ## 現在
 
-### クライアント部分:vite→Apache
+### クライアント部分: Cloudflare Pages
 
-ソースはGitHub。  
+- Vite + React でビルドした静的ファイルを Cloudflare Pages で配信。
+- `https://ntpdiff.nobuo.pgw.jp/` でアクセス可能。
 
-- vite+reactでビルドしたファイル群を、```www/html/ntp/*``` に配置。  
-- ```ogaserve.pgw.jp/ntp```でブラウザからアクセス可能。  
+### API部分: systemd で直接実行
 
-### API部分:Docker
+API部分 `server.js` はコンテナ化せず、systemd で直接実行する。
 
-API部分```server.js```はDockerでまとめてogaserveへ。  
-
-- GitHubのソースをコンテナ化。
-- ```docker compose up --build ```でビルド。
-- ```systemctl start nobuo_ntp_api.service```で起動。  
-  - 内部的には`docker run --rm --init -p 3001:3001  nobuojt/ntp-diffshow-api:<tag>`で起動。  
-  でAPIサーバー展開・起動。
-
-- ```ntp.ogaserve.pgw.jp/v2?host=ntp.nict.jp```でjsonとして取得可能。  
-
-`compose.yml`で指定するものは、イメージのrun時にはコマンドで入力する必要がある。
+- unit: `nobuo-ntp-diffshow-api.service`
+- 待受: `127.0.0.1:3001`（要ループバック限定化）
+- nginx: `nobuo-ntp.conf`
+- endpoint: `https://ntp.nobuo.pgw.jp/v2?host=ntp.nict.jp`
 
 ## 開発・起動方法
 
 ```sh
+git clone git@github.com:NobuoJt/ntp-diffshow.git
+cd ntp-diffshow
 pnpm install
 pnpm run dev
+```
+
+API を直接動かす場合:
+
+```sh
+node server.js
 ```
 
 ---

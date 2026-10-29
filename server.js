@@ -3,6 +3,7 @@ import cors from 'cors';
 import { NTPClient } from 'ntpclient';
 import http from 'http';
 import fs from 'fs';
+import { fileURLToPath } from 'url';
 
 const app = express();
 
@@ -66,6 +67,11 @@ app.get('/',async (req, res)=>{
 
 const port = 3001;
 
-http.createServer(app).listen(port, '0.0.0.0', () => {
-  console.log(`NTP API server running at http://localhost:${port}`);
-});
+export { app };
+
+const isMain = process.argv[1] === fileURLToPath(import.meta.url);
+if (isMain) {
+  http.createServer(app).listen(port, '127.0.0.1', () => {
+    console.log(`NTP API server running at http://localhost:${port}`);
+  });
+}
