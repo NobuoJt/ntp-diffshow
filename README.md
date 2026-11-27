@@ -10,6 +10,19 @@
 - 2シグマ・1シグマ外を排除した偏差表示
 - 取得時メタデータの表示
 - すべてのデータをCSVで出力
+- 設定（UI テーマ / カラーモード）とヘルプ（バージョン・ライセンス・OSS 一覧）
+
+## 設定・ヘルプ・ライセンス
+
+- 画面右上とフッターの「設定」から、UI テーマ（オリジナル / マテリアルデザイン / デジタル庁 / smartHR）と
+  カラーモード（自動 / ライト / ダーク）を選べる。選択内容は `localStorage` に保存し、
+  `data-theme` / `data-color-mode` と `color-scheme` / `<meta name="theme-color">` に反映する。
+  テーマ定義は `src/theme.ts`、配色は `src/index.css` の CSS 変数に集約している。
+- 「ヘルプ」には使い方、本体バージョン、`Service Worker: なし`、`© 2026 NobuoJt`、
+  本体ライセンス（`package.json` の `license`）、使用 OSS の折りたたみ一覧を表示する。
+- OSS 一覧は手書きせず `pnpm licenses`（`pnpm licenses list --prod --json > src/generated/licenses.json`）
+  で生成し、`src/generated/licenses.json` をコミットする。
+- 現在の本体バージョンは `package.json` の `version`（2.1.3）。
 
 ## 現在
 
@@ -34,6 +47,16 @@ git clone git@github.com:NobuoJt/ntp-diffshow.git
 cd ntp-diffshow
 pnpm install
 pnpm run dev
+```
+
+検証と生成:
+
+```sh
+pnpm run lint
+pnpm run typecheck
+pnpm test
+pnpm run build
+pnpm licenses   # OSS 一覧を src/generated/licenses.json へ更新
 ```
 
 API を直接動かす場合:
