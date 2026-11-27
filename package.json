@@ -1,12 +1,15 @@
 {
   "name": "ntp-diffshow",
   "private": true,
-  "version": "2.1.2",
+  "version": "2.1.3",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "typecheck": "tsc -b",
+    "licenses": "pnpm licenses list --prod --json > src/generated/licenses.json",
     "preview": "vite preview",
     "test": "node --test test/*.test.cjs"
   },

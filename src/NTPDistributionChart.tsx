@@ -92,7 +92,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
       id="error-chart"
       ref={containerRef}
       style={{
-        background: '#1e1e2e',
+        background: 'var(--chart-bg)',
         padding: 20,
         borderRadius: 12,
         overflowY: 'auto', // Y軸方向のスクロールを有効化
@@ -104,11 +104,11 @@ const containerRef = React.useRef<HTMLDivElement>(null);
       }}
     >
       {/* グラフヘッダー */}
-      <div id="error-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 ,position: 'sticky', top: 0, background: '#1e1e2e', zIndex: 10, paddingBottom: 8}}>
-        <h3 style={{ color: '#e0e0e0', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
-        <div style={{ fontSize: 11, color: '#a6adc8', display: 'flex', gap: 12 }}>
-          <span style={{ color: '#f38ba8' }}>▲ 上/右: 進んでいる (+ms)</span>
-          <span style={{ color: '#89b4fa' }}>▼ 下/左: 遅れている (-ms)</span>
+      <div id="error-chart-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 ,position: 'sticky', top: 0, background: 'var(--chart-bg)', zIndex: 10, paddingBottom: 8}}>
+        <h3 style={{ color: 'var(--chart-text)', margin: 0, fontSize: 16, fontWeight: 600 }}>ばらつき・誤差分布グラフ</h3>
+        <div style={{ fontSize: 11, color: 'var(--chart-muted)', display: 'flex', gap: 12 }}>
+          <span style={{ color: 'var(--chart-positive)' }}>▲ 上/右: 進んでいる (+ms)</span>
+          <span style={{ color: 'var(--chart-negative)' }}>▼ 下/左: 遅れている (-ms)</span>
         </div>
       </div>
 
@@ -140,8 +140,8 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                     right: 40,
                     bottom: `calc(${pct}% + ${LAVEL_HEIGHT}px)`,
                     borderTop: tickVal === 0 
-                      ? '1px dashed rgba(255, 255, 255, 0.4)' // 0msの線を強調
-                      : '1px solid rgba(255, 255, 255, 0.05)',
+                      ? '1px dashed var(--chart-grid-strong)' // 0msの線を強調
+                      : '1px solid var(--chart-grid)',
                   }}
                 />
                 {/* 目盛りテキスト */}
@@ -154,7 +154,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                     bottom: `calc(${pct}% + ${LAVEL_HEIGHT}px)`,
                     transform: 'translateY(50%)',
                     fontSize: 10,
-                    color: tickVal === 0 ? '#cdd6f4' : '#6c7086',
+                    color: tickVal === 0 ? 'var(--chart-axis-strong)' : 'var(--chart-axis)',
                     fontFamily: 'monospace',
                     fontWeight: tickVal === 0 ? 'bold' : 'normal',
                   }}
@@ -175,14 +175,14 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `calc(${getPercent(stats.filteredAvg - stats.filteredSigma)}% + ${LAVEL_HEIGHT}px)`,
             height: `${((stats.filteredSigma * 2) / totalRange) * 100}%`,
-            background: 'rgba(166, 227, 161, 0.08)',
-            borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
-            borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
+            background: 'var(--chart-band-bg)',
+            borderTop: '1px dashed var(--chart-band-border)',
+            borderBottom: '1px dashed var(--chart-band-border)',
             pointerEvents: 'none',
             zIndex: 1,
           }}
         >
-          <span style={{ position: 'absolute', right: 8, top: 2, fontSize: 10, color: '#a6e3a1', opacity: 0.8 }}>
+          <span style={{ position: 'absolute', right: 8, top: 2, fontSize: 10, color: 'var(--chart-good)', opacity: 0.8 }}>
             Filtered 1σ
           </span>
         </div>
@@ -195,14 +195,14 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `calc(${getPercent(stats.filteredAvg - stats.sigma)}% + ${LAVEL_HEIGHT}px)`,
             height: `${((stats.sigma * 2) / totalRange) * 100}%`,
-            background: 'rgba(166, 227, 161, 0.08)',
-            borderTop: '1px dashed rgba(166, 227, 161, 0.3)',
-            borderBottom: '1px dashed rgba(166, 227, 161, 0.3)',
+            background: 'var(--chart-band-bg)',
+            borderTop: '1px dashed var(--chart-band-border)',
+            borderBottom: '1px dashed var(--chart-band-border)',
             pointerEvents: 'none',
             zIndex: 1,
           }}
         >
-          <span style={{ position: 'absolute', right: 'calc(8px + 6em)', top: 2, fontSize: 10, color: '#a6e3a1', opacity: 0.8 }}>
+          <span style={{ position: 'absolute', right: 'calc(8px + 6em)', top: 2, fontSize: 10, color: 'var(--chart-good)', opacity: 0.8 }}>
             1σ
           </span>
         </div>
@@ -214,12 +214,12 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `calc(${getPercent(stats.filteredAvg)}% + ${LAVEL_HEIGHT}px)`,
-            borderTop: '1.5px solid #f38ba8',
+            borderTop: '1.5px solid var(--chart-positive)',
             pointerEvents: 'none',
             zIndex: 2,
           }}
         >
-          <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, color: '#f38ba8', fontWeight: 'bold' }}>
+          <span style={{ position: 'absolute', left: 8, bottom: 2, fontSize: 10, color: 'var(--chart-positive)', fontWeight: 'bold' }}>
             Filtered AVG: {withSign(stats.filteredAvg, 1)}ms
           </span>
         </div>
@@ -231,14 +231,14 @@ const containerRef = React.useRef<HTMLDivElement>(null);
             left: 55, // 左側の目盛り幅に合わせる
             right: 40, // ★ 0 から 40 に変更（右端のはみ出し防止）
             bottom: `calc(${getPercent(stats.avg)}% + ${LAVEL_HEIGHT}px)`,
-            borderTop: '1.5px solid #a6e3a1',
+            borderTop: '1.5px solid var(--chart-good)',
             pointerEvents: 'none',
             zIndex: 2,
             opacity: 0.8,
             
           }}
         >
-          <span style={{ position: 'absolute', left: 'calc(8px + 11em)', bottom: 2, fontSize: 10, opacity: 0.8, color: '#a6e3a1', fontWeight: 'bold' }}>
+          <span style={{ position: 'absolute', left: 'calc(8px + 11em)', bottom: 2, fontSize: 10, opacity: 0.8, color: 'var(--chart-good)', fontWeight: 'bold' }}>
             AVG: {withSign(stats.avg, 1)}ms
           </span>
         </div>
@@ -310,7 +310,7 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                       height: 12,
                       borderRadius: '50%',
                       background: sigmaColor,
-                      border: '2px solid #1e1e2e',
+                      border: '2px solid var(--chart-point-border)',
                       boxShadow: `0 0 8px ${sigmaColor}`,
                       zIndex: 2,
                     }}
@@ -333,20 +333,20 @@ const containerRef = React.useRef<HTMLDivElement>(null);
                     whiteSpace: 'nowrap',
                   }}
                 >
-                  <span style={{ fontSize: 12, fontWeight: 600, color: '#cdd6f4' }} title={d.name}>
+                  <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--chart-axis-strong)' }} title={d.name}>
                     {d.name}
                   </span>
                   
                   {/* 時間差のラベル付け（例: "+12ms (進み)" / "-5ms (遅れ)"） */}
-                  <span style={{ fontSize: 10, color: (diffFromAvg ?? 0) >= 0 ? '#f38ba8' : '#89b4fa', marginTop: 2, fontWeight: 500 }}>
+                  <span style={{ fontSize: 10, color: (diffFromAvg ?? 0) >= 0 ? 'var(--chart-positive)' : 'var(--chart-negative)', marginTop: 2, fontWeight: 500 }}>
                     {withSign(diffFromAvg, 0)}ms
                   </span>
-                  <span style={{ fontSize: 9, color: (diffFromAvg ?? 0) >= 0 ? '#f38ba8' : '#89b4fa' }}>
+                  <span style={{ fontSize: 9, color: (diffFromAvg ?? 0) >= 0 ? 'var(--chart-positive)' : 'var(--chart-negative)' }}>
                     {(diffFromAvg ?? 0) > 0 ? '進み' : (diffFromAvg ?? 0) < 0 ? '遅れ' : '一致'}
                   </span>
 
                   {/* 平均からの乖離率 */}
-                  <span style={{ fontSize: 9, color: '#89b4fa', opacity: 0.8 }}>
+                  <span style={{ fontSize: 9, color: 'var(--chart-negative)', opacity: 0.8 }}>
                     ({withSign(d.diff, 0)}ms)
                   </span>
                 </div>

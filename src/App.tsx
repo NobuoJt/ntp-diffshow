@@ -1,7 +1,10 @@
-import { useEffect, useRef, useState,useMemo } from 'react'
+import { useCallback, useEffect, useRef, useState,useMemo } from 'react'
 import './App.css'
 import { NTPDistributionChart } from './NTPDistributionChart';
-import { version } from '../package.json' with { type: 'json' } 
+import { HelpDialog } from './HelpDialog';
+import { SettingsDialog } from './SettingsDialog';
+import { applyTheme, readThemeSettings, saveThemeSettings, type ThemeSettings } from './theme';
+import { version, license } from '../package.json' with { type: 'json' } 
 
 // NTPサーバーリスト型
 interface NtpServer {
@@ -46,16 +49,16 @@ function calcStats(results: NtpResult[]): Stats {
 }
 
 function toColorSigma(sigma: number) {
-  if (sigma >= 2) return '#f00'
-  if (sigma >= 1) return '#e80'
-  return '#090'
+  if (sigma >= 2) return 'var(--sigma-bad)'
+  if (sigma >= 1) return 'var(--sigma-warn)'
+  return 'var(--sigma-good)'
 }
 
 function toColorPogNeg(pogneg: number) {
-  if (pogneg === 0) return '#000'
-  if (pogneg > 0) return '#090'
-  if (pogneg < 0) return '#f00'
-  return '#f00'
+  if (pogneg === 0) return 'var(--diff-neutral)'
+  if (pogneg > 0) return 'var(--diff-positive)'
+  if (pogneg < 0) return 'var(--diff-negative)'
+  return 'var(--diff-negative)'
 }
 
 // プラス記号付きで数値を表示する関数
@@ -82,7 +85,25 @@ function App() {
   const [results, setResults] = useState<NtpResult[]>([])
   const [now, setNow] = useState<Date>(new Date())
   const [meta, setMeta] = useState<Record<string, unknown>[]>([])
+  const [themeSettings, setThemeSettings] = useState<ThemeSettings>(() => readThemeSettings())
+  const [activeDialog, setActiveDialog] = useState<'settings' | 'help' | null>(null)
   const timerRef = useRef<number | null>(null)
+  const closeDialog = useCallback(() => setActiveDialog(null), [])
+
+  // テーマを適用して保存する（初回も含む）
+  useEffect(() => {
+    applyTheme(themeSettings)
+    saveThemeSettings(themeSettings)
+  }, [themeSettings])
+
+  // 「自動」のときは OS の外観変更に追従する
+  useEffect(() => {
+    if (themeSettings.colorMode !== 'auto') return
+    const media = window.matchMedia('(prefers-color-scheme: dark)')
+    const handleChange = () => applyTheme(themeSettings)
+    media.addEventListener('change', handleChange)
+    return () => media.removeEventListener('change', handleChange)
+  }, [themeSettings])
 
   // サーバーリスト取得
   useEffect(() => {
@@ -216,10 +237,14 @@ function App() {
 
   return (
     <div>
+      <div className="app-toolbar">
+        <button type="button" onClick={() => setActiveDialog('settings')}>設定</button>
+        <button type="button" onClick={() => setActiveDialog('help')}>ヘルプ</button>
+      </div>
       <h1>NTP Diff Show</h1>
       <h2 style={{ fontSize: '3em', margin: '0.5em 0', fontFamily: 'monospace', letterSpacing: '0.05em' }}>
         {toTimeStringWithMs(new Date(now.getTime() + stats.filteredAvg),1)}<br />
-        <span style={{ fontSize: '0.5em', color: '#888', fontFamily: 'sans-serif' ,overflowWrap: 'anywhere', wordBreak: 'keep-all'}}>
+        <span style={{ fontSize: '0.5em', color: 'var(--muted)', fontFamily: 'sans-serif' ,overflowWrap: 'anywhere', wordBreak: 'keep-all'}}>
           推定現在時刻: <wbr /> <span style={{ display: 'inline-block' }}>ローカル+フィルタ後平均diff</span>
         </span>
       </h2>
@@ -265,7 +290,7 @@ function App() {
 
               const filteredSigmaVal = stats.filteredSigma ? (((r.diffMs ?? 0) - stats.filteredAvg) / stats.filteredSigma) : 0
               return (
-                <tr key={r.name} style={{ background: r.error ? '#fee' : '' }}>
+                <tr key={r.name} style={{ background: r.error ? 'var(--row-error-bg)' : '' }}>
                   <td>{r.name}</td>
                   <td style={{ fontFamily: 'monospace', fontSize: '1.1em', letterSpacing: '0.05em' }}>{r.diffMs ? toTimeStringWithMs(new Date(now.getTime() + r.diffMs)) : '-'}</td>
                   <td>{(r.diffMs) ?? '-'}</td>
@@ -310,9 +335,24 @@ function App() {
       </table>
       <h3>CSV出力</h3>
       <textarea style={{ width: '100%', height: 120, fontFamily: 'monospace', fontSize: '1.1em', letterSpacing: '0.05em' }} value={csv} readOnly />
-      <footer>
-        <p>NTP Diff Show<span style={{ color: '#f38ba8', fontWeight: 'bold' }}> Ver.{version}</span>. </p>
+      <footer className="app-footer">
+        <p>NTP Diff Show <span className="app-version">Ver.{version}</span></p>
+        <p>
+          © 2026 NobuoJt / {license} License
+          <span className="footer-sep">·</span>
+          <button type="button" className="link-button" onClick={() => setActiveDialog('settings')}>設定</button>
+          <span className="footer-sep">·</span>
+          <button type="button" className="link-button" onClick={() => setActiveDialog('help')}>ヘルプ</button>
+        </p>
       </footer>
+      {activeDialog === 'settings' && (
+        <SettingsDialog
+          settings={themeSettings}
+          onChange={setThemeSettings}
+          onClose={closeDialog}
+        />
+      )}
+      {activeDialog === 'help' && <HelpDialog onClose={closeDialog} />}
     </div>
   )
 }
