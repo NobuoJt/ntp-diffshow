@@ -25,3 +25,7 @@ localhost-key.pem
 *.njsproj
 *.sln
 *.sw?
+# secrets
+.env
+.env.*
+!.env.example
