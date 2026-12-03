@@ -1,5 +1,7 @@
 # NTP Diff Show
 
+> 詳細・運用メモ: [docs/README.md](docs/README.md)
+
 このアプリは、指定したNTPサーバーから一回限り正確な時刻を取得し、ローカル時刻と比較・統計・グラフ・CSV出力を行うWebアプリです。
 
 ## 主な機能
