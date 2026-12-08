@@ -37,7 +37,7 @@ pnpm licenses
 ## 運用
 
 - API の unit は `nobuo-ntp-diffshow-api.service`、nginx は `nobuo-ntp.conf`。待受は `127.0.0.1:3001`（2026-10-26 実測、ループバック限定化済み）。
-- 公開・CORS・TLS の事実は server-nobuo の `SERVICE.md` §4「NTP API」を正とする。
+- 公開・CORS・TLS の事実は `~/server-build/docs/SERVICE.md` §4「NTP API」を正とする。
 - API を直接起動する場合:
 
 ```sh
@@ -49,10 +49,10 @@ node server.js
 ## 既知の制約
 
 - 詳細な設計書・運用手順はまだ無い。必要になったら `architecture.md` / `operations.md` / `completion-log.md` を追加する。
-- CORS の許可元は `server.js` の固定リストと正規表現で管理している。追加時は server-nobuo の `SERVICE.md` と揃える。
+- CORS の許可元は `server.js` の固定リストと正規表現で管理している。追加時は `~/server-build/docs/SERVICE.md` と揃える。
 
 ## 参照
 
 - `../README.md`
-- `../AGENTS.md` は無い。全体規約は server-nobuo の `PROJECT-RULES.md`
-- server-nobuo: `SERVICE.md` §4（NTP API）、§2（Pages）
+- `../AGENTS.md` は無い。全体規約は `~/server-build/docs/PROJECT-RULES.md`
+- `~/server-build/docs/SERVICE.md` §4（NTP API）、§2（Pages）
