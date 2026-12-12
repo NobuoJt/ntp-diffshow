@@ -13,6 +13,7 @@ dist-ssr
 *.local
 target/
 native/app/gen/schemas
+native/app/gen/android/app/src/main/jniLibs
 localhost-cert.pem
 localhost-key.pem
 *.pem

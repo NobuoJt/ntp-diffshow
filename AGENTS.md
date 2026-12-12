@@ -43,7 +43,7 @@ cd app && cargo run   # Tauri（要 webkit2gtk-4.1）
 | `server.js` | NTP 差分 API（Express） |
 | `native/core` | SNTP クライアントと差分統計（依存クレートなし） |
 | `native/cli` | 端末向け `ntp-diffshow` |
-| `native/app` | Tauri v2 のデスクトップ版（表・グラフ・統計・CSV） |
+| `native/app` | Tauri v2 のデスクトップ / Android 版（表・グラフ・統計・CSV） |
 | `test/` | `node --test` のテスト |
 | `.github/workflows/ci.yml` | フロントと native の CI |
 
@@ -55,6 +55,8 @@ cd app && cargo run   # Tauri（要 webkit2gtk-4.1）
   プロトコルの検証は `core/tests/mock_server.rs`（ローカル UDP）で行い、実ネットワークに依存させない。
 - `native/app` は Tauri v2。`webkit2gtk-4.1` が前提。ワークスペース外なので CI ではビルドしない
   （`cargo test` / `clippy` は `core` / `cli` だけ）。
+- Android は `native/app/gen/android` の Gradle プロジェクト。ビルドには `ANDROID_HOME` /
+  `NDK_HOME` / `JAVA_HOME`（17）と `cargo-ndk` が要る。手順は `native/README.md`。
 - 秘密情報・`.env`・鍵・`node_modules`・`dist`・`native/target` をコミットしない。
 
 ## 変更後

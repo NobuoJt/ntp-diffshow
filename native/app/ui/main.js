@@ -212,13 +212,16 @@ function drawChart() {
     hi = 5;
   }
   const span = Math.max(hi - lo, 1);
-  const step = [5, 10, 20, 50, 100, 200, 500, 1000].find((candidate) => span / candidate <= 10) ?? 1000;
+  const narrow = width < 480;
+  const plotLeft = narrow ? 80 : CHART.left;
+  const plotRight = width - (narrow ? 62 : CHART.right);
+  const plotWidth = Math.max(plotRight - plotLeft, 1);
+  const maxTicks = Math.max(2, Math.floor(plotWidth / 52));
+  const step = [5, 10, 20, 50, 100, 200, 500, 1000].find((candidate) => span / candidate <= maxTicks) ?? 1000;
   lo = Math.floor(lo / step) * step;
   hi = Math.ceil(hi / step) * step;
   if (lo === hi) hi = lo + step;
 
-  const plotLeft = CHART.left;
-  const plotRight = width - CHART.right;
   const x = (value) => plotLeft + ((value - lo) / (hi - lo)) * (plotRight - plotLeft);
   const rowsTop = CHART.top;
   const rowsBottom = rowsTop + hosts.length * CHART.rowHeight;
@@ -302,6 +305,14 @@ async function init() {
   window
     .matchMedia("(prefers-color-scheme: dark)")
     .addEventListener("change", () => drawChart());
+  try {
+    const os = await invoke("platform");
+    if (os === "android") {
+      el("csv").hidden = true;
+    }
+  } catch {
+    // 取得できなくても CSV ボタンは残す。
+  }
   try {
     servers = await invoke("default_servers");
   } catch (error) {

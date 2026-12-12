@@ -11,7 +11,7 @@ Tauri（GUI）は同じ `core` を呼ぶ予定。Android も同じコアを JNI 
 |---|---|
 | `core/` | SNTP (RFC 4330) の送受信、時刻変換、差分統計。依存クレートなし |
 | `cli/` | 端末向けの実行ファイル `ntp-diffshow` |
-| `app/` | Tauri v2 のデスクトップ版（表 + 統計） |
+| `app/` | Tauri v2 のデスクトップ / Android 版（表・グラフ・統計・CSV） |
 
 ## ビルドと実行
 
@@ -71,6 +71,45 @@ sudo pacman -S --needed webkit2gtk-4.1 libappindicator-gtk3 librsvg patchelf
 - CSV は Rust 側で生成し、保存ダイアログ（`tauri-plugin-dialog`）で書き出す。
 - `app/` はワークスペース外（`exclude = ["app"]`）。CI は `core` / `cli` だけを回す。
 - アイコンは `app/icons/icon.png`（SVG から `rsvg-convert` で生成）。
+
+## Android
+
+同じ `core` と UI を Tauri v2 のモバイルターゲットでビルドする。デスクトップと同じ
+`native/app` を使い、`src/lib.rs` の `run()` を `tauri::mobile_entry_point` が呼ぶ。
+
+前提（2026-12-13 に導入）:
+
+- Android SDK: `~/Android/Sdk`（platform 37 / build-tools 36）
+- NDK: `28.2.13676358`
+- JDK 17: `~/.local/opt/jdk-17.0.21.1+2`
+- rustup の Android ターゲット: `aarch64-linux-android` ほか
+- `cargo-ndk` 4.1.2
+
+初回だけプロジェクトを生成する:
+
+```sh
+cd native/app
+pnpm dlx @tauri-apps/cli@2 android init --ci --skip-targets-install
+```
+
+ビルド:
+
+```sh
+cd native/app
+export ANDROID_HOME=$HOME/Android/Sdk
+export NDK_HOME=$HOME/Android/Sdk/ndk/28.2.13676358
+export JAVA_HOME=$HOME/.local/opt/jdk-17.0.21.1+2
+export PATH=$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH
+pnpm dlx @tauri-apps/cli@2 android build --apk --debug --target aarch64
+```
+
+APK: `gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`
+
+- 実機は `--target aarch64`、エミュレータは `--target x86_64`。
+- リリース APK は未対応（署名鍵と `bundle.android` の設定が要る）。
+- Android では CSV 保存を隠している。SAF の content URI は `FilePath::as_path()` で
+  パスにならないため。共有 / クリップボード対応は今後。
+- モバイル回線では UDP 123 が遮断されることがある。Wi-Fi で確認する。
 
 ## バージョン
 

@@ -24,9 +24,9 @@
   本体ライセンス（`package.json` の `license`）、使用 OSS の折りたたみ一覧を表示する。
 - OSS 一覧は手書きせず `pnpm licenses`（`pnpm licenses list --prod --json > src/generated/licenses.json`）
   で生成し、`src/generated/licenses.json` をコミットする。
-- 現在の本体バージョンは `package.json` の `version`（2.4.0）。
+- 現在の本体バージョンは `package.json` の `version`（2.5.0）。
 
-## ネイティブ版（PC）
+## ネイティブ版（PC / Android）
 
 サーバー API を介さず、端末から NTP へ直接問い合わせる Rust 実装を `native/` に置いている。
 
@@ -38,7 +38,7 @@ cd app && cargo run                              # Tauri（表・グラフ・統
 
 - `native/core`: SNTP クライアントと差分統計（依存クレートなし）。
 - `native/cli`: 端末向け `ntp-diffshow`。既定のサーバー一覧は `public/ntp_servers.json`。
-- `native/app`: Tauri v2 のデスクトップ版。前提パッケージは `native/README.md`。
+- `native/app`: Tauri v2。PC と Android で同じ UI。ビルド手順は `native/README.md`。
 
 ## 現在
 

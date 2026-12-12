@@ -41,7 +41,7 @@
 
 body {
   margin: 0;
-  padding: 20px 24px 32px;
+  padding: calc(20px + env(safe-area-inset-top)) 24px calc(32px + env(safe-area-inset-bottom));
   background: var(--bg);
   color: var(--text);
   font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "Noto Sans JP", sans-serif;
