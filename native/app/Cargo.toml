@@ -1,0 +1,17 @@
+[package]
+name = "ntp-diffshow-app"
+description = "NTP Diffshow のデスクトップ版 (Tauri)"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+rust-version = "1.85"
+authors = ["NobuoJt"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+ntp-diffshow-core = { path = "../core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }

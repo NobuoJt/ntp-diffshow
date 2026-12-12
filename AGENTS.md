@@ -28,6 +28,7 @@ cargo fmt --all -- --check
 cargo clippy --all-targets -- -D warnings
 cargo test
 cargo run --release -- --samples 3 ntp.nict.jp
+cd app && cargo run   # Tauri（要 webkit2gtk-4.1）
 ```
 
 - 検証は `pnpm lint` → `pnpm typecheck` → `pnpm test` → `pnpm build` の順で通す。
@@ -42,6 +43,7 @@ cargo run --release -- --samples 3 ntp.nict.jp
 | `server.js` | NTP 差分 API（Express） |
 | `native/core` | SNTP クライアントと差分統計（依存クレートなし） |
 | `native/cli` | 端末向け `ntp-diffshow` |
+| `native/app` | Tauri v2 のデスクトップ版（表 + 統計） |
 | `test/` | `node --test` のテスト |
 | `.github/workflows/ci.yml` | フロントと native の CI |
 
@@ -51,7 +53,8 @@ cargo run --release -- --samples 3 ntp.nict.jp
 - CORS の許可元は `server.js` の固定リストと正規表現で管理している。変更時は `~/server-build/docs/SERVICE.md` §4 と揃える。
 - `native/core` は UI・OS に依存させない。Tauri / Android の両方から使う。
   プロトコルの検証は `core/tests/mock_server.rs`（ローカル UDP）で行い、実ネットワークに依存させない。
-- GUI（Tauri）は `webkit2gtk-4.1` が前提。未導入の環境では `native/app` を作らない。
+- `native/app` は Tauri v2。`webkit2gtk-4.1` が前提。ワークスペース外なので CI ではビルドしない
+  （`cargo test` / `clippy` は `core` / `cli` だけ）。
 - 秘密情報・`.env`・鍵・`node_modules`・`dist`・`native/target` をコミットしない。
 
 ## 変更後

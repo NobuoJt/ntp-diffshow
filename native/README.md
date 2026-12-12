@@ -11,6 +11,7 @@ Tauri（GUI）は同じ `core` を呼ぶ予定。Android も同じコアを JNI 
 |---|---|
 | `core/` | SNTP (RFC 4330) の送受信、時刻変換、差分統計。依存クレートなし |
 | `cli/` | 端末向けの実行ファイル `ntp-diffshow` |
+| `app/` | Tauri v2 のデスクトップ版（表 + 統計） |
 
 ## ビルドと実行
 
@@ -45,17 +46,29 @@ cargo test
 `core/tests/mock_server.rs` はローカル UDP サーバーを立て、オフセット・KoD・LI・
 origin 不一致・複数サンプルを検証する。実ネットワークには出ない。
 
-## Tauri（未着手）
+## Tauri（PC GUI）
 
-GUI は Tauri v2 で `core` を呼ぶ。このマシンには `webkit2gtk-4.1` が無いため、
-まだ作っていない。Arch の前提パッケージ:
+`app/` は Tauri v2 のデスクトップ版。まずは**表と統計**だけを表示する。
+フロントは素の HTML / CSS / JS で、`withGlobalTauri` の `invoke` を直接呼ぶ
+（Node の依存を増やさない）。
+
+```sh
+cd native/app
+cargo run            # 起動
+cargo test           # 埋め込みサーバー一覧と丸めのテスト
+```
+
+Arch の前提パッケージ:
 
 ```sh
 sudo pacman -S --needed webkit2gtk-4.1 libappindicator-gtk3 librsvg patchelf
 ```
 
-そのあと `native/app/` に Tauri の雛形を置き、`core::Client` をコマンド経由で呼ぶ。
-UI は既存 Web 版の表・統計・グラフを踏襲する。
+- `default_servers` は `public/ntp_servers.json` をビルド時に埋め込む。
+- `query_servers` はサーバーごとにスレッドを分け、`core::Client` で問い合わせる。
+- 追加ホストは画面の入力欄から。グラフと CSV は未実装。
+- `app/` はワークスペース外（`exclude = ["app"]`）。CI は `core` / `cli` だけを回す。
+- アイコンは `app/icons/icon.png`（SVG から `rsvg-convert` で生成）。
 
 ## バージョン
 
