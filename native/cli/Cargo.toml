@@ -1,0 +1,16 @@
+[package]
+name = "ntp-diffshow-cli"
+description = "NTP サーバーとの時刻差分を表示する CLI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "ntp-diffshow"
+path = "src/main.rs"
+
+[dependencies]
+ntp-diffshow-core = { workspace = true }
+serde_json = { workspace = true }

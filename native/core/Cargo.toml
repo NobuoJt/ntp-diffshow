@@ -1,0 +1,10 @@
+[package]
+name = "ntp-diffshow-core"
+description = "SNTP client and offset statistics for NTP Diffshow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+
+[dependencies]

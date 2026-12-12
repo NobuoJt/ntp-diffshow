@@ -4,10 +4,11 @@
 
 ## 役割
 
-- NTP サーバーとの時刻差分を表示するツール。**フロント**と **API** の 2 部構成。
+- NTP サーバーとの時刻差分を表示するツール。**フロント** / **API** / **native（PC）** の 3 部構成。
 - フロント: `https://ntpdiff.nobuo.pgw.jp/`（Cloudflare Pages `ntp-diffshow.pages.dev`）。
 - API: `https://ntp.nobuo.pgw.jp/v2?host=<FQDN>`。Express で `127.0.0.1:3001` を待受。
-- 本体バージョン: `../package.json` の `version`（2026-12-03 時点 `2.1.3`）。
+- native: `native/` の Rust コア + CLI。API を介さず端末から NTP へ直接問い合わせる。
+- 本体バージョン: `../package.json` の `version`（2026-12-13 時点 `2.2.0`）。`native/` は独立 semver。
 
 ## 開発
 
@@ -21,8 +22,17 @@ pnpm build
 pnpm licenses
 ```
 
+```sh
+cd native
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+cargo run --release -- --samples 3 ntp.nict.jp
+```
+
 - Node 24 / pnpm。`npm` / `yarn` を使わない。
-- CI: `.github/workflows/ci.yml` が lint → typecheck → build → test を実行する。
+- CI: `.github/workflows/ci.yml` がフロント（lint → typecheck → build → test）と
+  native（fmt → clippy → test）を実行する。
 - フロントの配信は Cloudflare Pages。API は systemd で直接動かす。
 
 ## 構成
@@ -31,6 +41,7 @@ pnpm licenses
 |---|---|
 | `src/` | Vite + React のフロント |
 | `server.js` | NTP 差分 API（Express） |
+| `native/` | PC 版の Rust コアと CLI（`native/README.md`） |
 | `test/` | `node --test` のテスト |
 | `../README.md` | 機能、CORS、開発・起動方法 |
 
@@ -54,5 +65,5 @@ node server.js
 ## 参照
 
 - `../README.md`
-- `../AGENTS.md` は無い。全体規約は `~/server-build/docs/PROJECT-RULES.md`
+- `../AGENTS.md`。全体規約は `~/server-build/docs/PROJECT-RULES.md`
 - `~/server-build/docs/SERVICE.md` §4（NTP API）、§2（Pages）
