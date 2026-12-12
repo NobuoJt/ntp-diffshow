@@ -43,7 +43,7 @@ cd app && cargo run   # Tauri（要 webkit2gtk-4.1）
 | `server.js` | NTP 差分 API（Express） |
 | `native/core` | SNTP クライアントと差分統計（依存クレートなし） |
 | `native/cli` | 端末向け `ntp-diffshow` |
-| `native/app` | Tauri v2 のデスクトップ版（表 + 統計） |
+| `native/app` | Tauri v2 のデスクトップ版（表・グラフ・統計・CSV） |
 | `test/` | `node --test` のテスト |
 | `.github/workflows/ci.yml` | フロントと native の CI |
 

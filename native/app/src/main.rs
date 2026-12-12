@@ -2,8 +2,9 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use ntp_diffshow_core::{compute_stats, resolve, Client, Sample};
+use ntp_diffshow_core::{compute_stats, format_utc, resolve, Client, Sample};
 use serde::{Deserialize, Serialize};
+use tauri_plugin_dialog::DialogExt;
 
 /// Web 版と同じサーバー一覧をビルド時に埋め込む。
 const SERVERS_JSON: &str = include_str!("../../../public/ntp_servers.json");
@@ -25,6 +26,7 @@ struct SampleDto {
     precision: i8,
     reference_id: String,
     server_time_ms: i64,
+    ntp_time: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -53,6 +55,7 @@ struct StatsDto {
 struct QueryResponse {
     hosts: Vec<HostResult>,
     stats: Option<StatsDto>,
+    csv: String,
 }
 
 #[tauri::command]
@@ -68,6 +71,7 @@ async fn query_servers(hosts: Vec<ServerEntry>, samples: usize, timeout_ms: u64)
         .unwrap_or_else(|_| QueryResponse {
             hosts: Vec::new(),
             stats: None,
+            csv: String::new(),
         })
 }
 
@@ -107,7 +111,8 @@ fn run_queries(servers: Vec<ServerEntry>, samples: usize, timeout_ms: u64) -> Qu
         slowest_ms: round3(stats.slowest_ms),
         width_ms: round3(stats.width_ms),
     });
-    QueryResponse { hosts, stats }
+    let csv = build_csv(&hosts, stats.as_ref());
+    QueryResponse { hosts, stats, csv }
 }
 
 fn query_one(client: Client, server: ServerEntry, samples: usize) -> HostResult {
@@ -158,7 +163,91 @@ fn sample_dto(sample: &Sample) -> SampleDto {
         precision: sample.precision,
         reference_id: sample.reference_id_label(),
         server_time_ms: unix_ms(sample.server_time),
+        ntp_time: format_utc(sample.server_time),
     }
+}
+
+/// Web 版の CSV に、native で取れる遅延・stratum などを足したもの。
+fn build_csv(hosts: &[HostResult], stats: Option<&StatsDto>) -> String {
+    let mut out = String::from(
+        "name,host,ntp_time,offset_ms,delay_ms,stratum,version,leap,precision,reference_id,dev_ms,sigma,filtered_dev_ms,filtered_sigma,error\n",
+    );
+    for host in hosts {
+        let mut fields = vec![host.name.clone(), host.host.clone()];
+        if let Some(sample) = &host.best {
+            let (dev, sigma, filtered_dev, filtered_sigma) = match stats {
+                Some(stats) => {
+                    let dev = sample.offset_ms - stats.avg_ms;
+                    let filtered_dev = sample.offset_ms - stats.filtered_avg_ms;
+                    (
+                        dev,
+                        if stats.sigma_ms > 0.0 {
+                            dev / stats.sigma_ms
+                        } else {
+                            0.0
+                        },
+                        filtered_dev,
+                        if stats.filtered_sigma_ms > 0.0 {
+                            filtered_dev / stats.filtered_sigma_ms
+                        } else {
+                            0.0
+                        },
+                    )
+                }
+                None => (0.0, 0.0, 0.0, 0.0),
+            };
+            fields.push(sample.ntp_time.clone());
+            fields.push(format!("{:.3}", sample.offset_ms));
+            fields.push(format!("{:.3}", sample.delay_ms));
+            fields.push(sample.stratum.to_string());
+            fields.push(sample.version.to_string());
+            fields.push(sample.leap.clone());
+            fields.push(sample.precision.to_string());
+            fields.push(sample.reference_id.clone());
+            fields.push(format!("{dev:.3}"));
+            fields.push(format!("{sigma:.3}"));
+            fields.push(format!("{filtered_dev:.3}"));
+            fields.push(format!("{filtered_sigma:.3}"));
+        } else {
+            fields.extend(vec![String::new(); 12]);
+        }
+        fields.push(host.error.clone().unwrap_or_default());
+        let line: Vec<String> = fields.iter().map(|field| csv_field(field)).collect();
+        out.push_str(&line.join(","));
+        out.push('\n');
+    }
+    out
+}
+
+fn csv_field(value: &str) -> String {
+    if value.contains(',') || value.contains('"') || value.contains('\n') || value.contains('\r') {
+        format!("\"{}\"", value.replace('"', "\"\""))
+    } else {
+        value.to_string()
+    }
+}
+
+/// 保存ダイアログを出して CSV を書き出す。キャンセル時は `None`。
+#[tauri::command]
+async fn save_csv(app: tauri::AppHandle, contents: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let chosen = app
+            .dialog()
+            .file()
+            .add_filter("CSV", &["csv"])
+            .set_file_name("ntp-diffshow.csv")
+            .blocking_save_file();
+        let Some(file_path) = chosen else {
+            return Ok(None);
+        };
+        let Some(path) = file_path.as_path() else {
+            return Err("保存先をパスとして解釈できません".to_string());
+        };
+        std::fs::write(path, contents).map_err(|error| error.to_string())?;
+        Ok(Some(path.display().to_string()))
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 fn parse_servers(json: &str) -> Vec<ServerEntry> {
@@ -177,7 +266,12 @@ fn unix_ms(time: SystemTime) -> i64 {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![default_servers, query_servers])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            default_servers,
+            query_servers,
+            save_csv
+        ])
         .run(tauri::generate_context!())
         .expect("Tauri の起動に失敗しました");
 }
@@ -197,5 +291,76 @@ mod tests {
     fn rounds_to_milliseconds() {
         assert_eq!(round3(1.234_56), 1.235);
         assert_eq!(round3(-1.234_44), -1.234);
+    }
+
+    fn sample(offset_ms: f64) -> SampleDto {
+        SampleDto {
+            offset_ms,
+            delay_ms: 1.5,
+            delay_micros: 1_500,
+            stratum: 2,
+            version: 4,
+            leap: "正常".into(),
+            precision: -20,
+            reference_id: "192.0.2.1".into(),
+            server_time_ms: 1_797_120_000_000,
+            ntp_time: "2026-12-13T00:00:00.000Z".into(),
+        }
+    }
+
+    #[test]
+    fn csv_has_header_and_row() {
+        let hosts = vec![HostResult {
+            name: "A".into(),
+            host: "a.example".into(),
+            ok: true,
+            error: None,
+            best: Some(sample(1.234)),
+            samples: Vec::new(),
+        }];
+        let csv = build_csv(&hosts, None);
+        let lines: Vec<&str> = csv.lines().collect();
+        assert_eq!(lines.len(), 2);
+        assert!(lines[0].starts_with("name,host,ntp_time,offset_ms,delay_ms"));
+        assert!(lines[1].starts_with("A,a.example,2026-12-13T00:00:00.000Z,1.234,1.500,2,4,"));
+    }
+
+    #[test]
+    fn csv_quotes_commas_and_quotes() {
+        let hosts = vec![HostResult {
+            name: "a,b".into(),
+            host: "h".into(),
+            ok: false,
+            error: Some("err,\"x\"".into()),
+            best: None,
+            samples: Vec::new(),
+        }];
+        let csv = build_csv(&hosts, None);
+        assert!(csv.contains("\"a,b\""));
+        assert!(csv.contains("\"err,\"\"x\"\"\""));
+    }
+
+    #[test]
+    fn csv_uses_stats_for_deviation() {
+        let hosts = vec![HostResult {
+            name: "A".into(),
+            host: "h".into(),
+            ok: true,
+            error: None,
+            best: Some(sample(2.0)),
+            samples: Vec::new(),
+        }];
+        let stats = StatsDto {
+            count: 1,
+            avg_ms: 1.0,
+            sigma_ms: 1.0,
+            filtered_avg_ms: 1.0,
+            filtered_sigma_ms: 1.0,
+            fastest_ms: 2.0,
+            slowest_ms: 2.0,
+            width_ms: 0.0,
+        };
+        let csv = build_csv(&hosts, Some(&stats));
+        assert!(csv.contains(",192.0.2.1,1.000,1.000,1.000,1.000,"), "{csv}");
     }
 }

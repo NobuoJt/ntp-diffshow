@@ -24,7 +24,7 @@
   本体ライセンス（`package.json` の `license`）、使用 OSS の折りたたみ一覧を表示する。
 - OSS 一覧は手書きせず `pnpm licenses`（`pnpm licenses list --prod --json > src/generated/licenses.json`）
   で生成し、`src/generated/licenses.json` をコミットする。
-- 現在の本体バージョンは `package.json` の `version`（2.3.0）。
+- 現在の本体バージョンは `package.json` の `version`（2.4.0）。
 
 ## ネイティブ版（PC）
 
@@ -33,7 +33,7 @@
 ```sh
 cd native
 cargo run --release -- --samples 3 ntp.nict.jp   # CLI
-cd app && cargo run                              # Tauri（表 + 統計）
+cd app && cargo run                              # Tauri（表・グラフ・統計・CSV）
 ```
 
 - `native/core`: SNTP クライアントと差分統計（依存クレートなし）。

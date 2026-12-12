@@ -48,14 +48,14 @@ origin 不一致・複数サンプルを検証する。実ネットワークに�
 
 ## Tauri（PC GUI）
 
-`app/` は Tauri v2 のデスクトップ版。まずは**表と統計**だけを表示する。
+`app/` は Tauri v2 のデスクトップ版。表・分布グラフ・統計・CSV 保存を表示する。
 フロントは素の HTML / CSS / JS で、`withGlobalTauri` の `invoke` を直接呼ぶ
 （Node の依存を増やさない）。
 
 ```sh
 cd native/app
 cargo run            # 起動
-cargo test           # 埋め込みサーバー一覧と丸めのテスト
+cargo test           # 埋め込みサーバー一覧・CSV・丸めのテスト
 ```
 
 Arch の前提パッケージ:
@@ -66,7 +66,9 @@ sudo pacman -S --needed webkit2gtk-4.1 libappindicator-gtk3 librsvg patchelf
 
 - `default_servers` は `public/ntp_servers.json` をビルド時に埋め込む。
 - `query_servers` はサーバーごとにスレッドを分け、`core::Client` で問い合わせる。
-- 追加ホストは画面の入力欄から。グラフと CSV は未実装。
+- 追加ホストは画面の入力欄から。
+- 分布グラフは Canvas。0ms を基準に 5ms 刻みで、1σ / filtered 1σ の帯と σ 別の色を描く。
+- CSV は Rust 側で生成し、保存ダイアログ（`tauri-plugin-dialog`）で書き出す。
 - `app/` はワークスペース外（`exclude = ["app"]`）。CI は `core` / `cli` だけを回す。
 - アイコンは `app/icons/icon.png`（SVG から `rsvg-convert` で生成）。
 

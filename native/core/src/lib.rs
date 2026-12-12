@@ -13,4 +13,4 @@ pub use client::{resolve, Client, Sample};
 pub use error::{Error, Result};
 pub use packet::{reference_id_label, LeapIndicator, Mode, Packet, PACKET_LEN};
 pub use stats::{compute_stats, Stats};
-pub use time::{NtpTimestamp, NTP_UNIX_OFFSET};
+pub use time::{format_utc, NtpTimestamp, NTP_UNIX_OFFSET};

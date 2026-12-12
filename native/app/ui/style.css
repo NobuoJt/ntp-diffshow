@@ -10,6 +10,10 @@
   --neg: #1d6fb8;
   --error: #b3261e;
   --stripe: #f2f2f5;
+  --good: #2e7d32;
+  --warn: #b26a00;
+  --bad: #c62828;
+  --band: rgba(46, 125, 50, 0.1);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +28,10 @@
     --neg: #79b8ff;
     --error: #ff8a80;
     --stripe: #232327;
+    --good: #81c784;
+    --warn: #ffb74d;
+    --bad: #e57373;
+    --band: rgba(129, 199, 132, 0.12);
   }
 }
 
@@ -233,4 +241,73 @@ tbody tr:last-child td {
 
 .card .value {
   font-size: 16px;
+}
+
+button.secondary {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+button.secondary:disabled {
+  opacity: 0.45;
+}
+
+.chart {
+  margin-top: 18px;
+}
+
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.chart-head h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-left: 8px;
+  border-radius: 50%;
+}
+
+.swatch.good {
+  background: var(--good);
+}
+
+.swatch.warn {
+  background: var(--warn);
+}
+
+.swatch.bad {
+  background: var(--bad);
+}
+
+.chart-box {
+  padding: 10px 14px 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#chart {
+  display: block;
+  width: 100%;
 }
