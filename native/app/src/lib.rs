@@ -2,6 +2,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use ntp_diffshow_core::{compute_stats, format_utc, resolve, Client, Sample};
 use serde::{Deserialize, Serialize};
+use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_dialog::DialogExt;
 
 /// Web 版と同じサーバー一覧をビルド時に埋め込む。
@@ -230,6 +231,20 @@ fn csv_field(value: &str) -> String {
     }
 }
 
+/// CSV をクリップボードへ入れ、読み戻して一致を確認する。戻り値は文字数。
+#[tauri::command]
+fn copy_csv(app: tauri::AppHandle, contents: String) -> Result<usize, String> {
+    let clipboard = app.clipboard();
+    clipboard
+        .write_text(contents.clone())
+        .map_err(|error| error.to_string())?;
+    let read = clipboard.read_text().map_err(|error| error.to_string())?;
+    if read != contents {
+        return Err("クリップボードの読み戻しが一致しません".to_string());
+    }
+    Ok(contents.chars().count())
+}
+
 /// 保存ダイアログを出して CSV を書き出す。キャンセル時は `None`。
 #[tauri::command]
 async fn save_csv(app: tauri::AppHandle, contents: String) -> Result<Option<String>, String> {
@@ -272,11 +287,13 @@ fn unix_ms(time: SystemTime) -> i64 {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![
             platform,
             default_servers,
             query_servers,
-            save_csv
+            save_csv,
+            copy_csv
         ])
         .run(tauri::generate_context!())
         .expect("Tauri の起動に失敗しました");

@@ -57,6 +57,8 @@ cd app && cargo run   # Tauri（要 webkit2gtk-4.1）
   （`cargo test` / `clippy` は `core` / `cli` だけ）。
 - Android は `native/app/gen/android` の Gradle プロジェクト。ビルドには `ANDROID_HOME` /
   `NDK_HOME` / `JAVA_HOME`（17）と `cargo-ndk` が要る。手順は `native/README.md`。
+- `gen/android/keystore.properties` と署名鍵はコミットしない。鍵は
+  `~/.local/share/ntp-diffshow/release.keystore` に置く。
 - 秘密情報・`.env`・鍵・`node_modules`・`dist`・`native/target` をコミットしない。
 
 ## 変更後

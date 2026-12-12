@@ -24,7 +24,7 @@
   本体ライセンス（`package.json` の `license`）、使用 OSS の折りたたみ一覧を表示する。
 - OSS 一覧は手書きせず `pnpm licenses`（`pnpm licenses list --prod --json > src/generated/licenses.json`）
   で生成し、`src/generated/licenses.json` をコミットする。
-- 現在の本体バージョンは `package.json` の `version`（2.5.0）。
+- 現在の本体バージョンは `package.json` の `version`（2.6.0）。
 
 ## ネイティブ版（PC / Android）
 

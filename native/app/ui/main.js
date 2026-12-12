@@ -7,6 +7,7 @@ const CHART = { rowHeight: 22, top: 10, axisHeight: 28, left: 100, right: 78 };
 let servers = [];
 let busy = false;
 let lastResponse = null;
+let android = false;
 
 function pad(value, width = 2) {
   return String(value).padStart(width, "0");
@@ -71,10 +72,15 @@ async function saveCsv() {
   if (!lastResponse || !lastResponse.csv) return;
   el("csv").disabled = true;
   try {
-    const path = await invoke("save_csv", { contents: lastResponse.csv });
-    el("status").textContent = path ? `CSV を保存しました: ${path}` : "CSV の保存をキャンセルしました";
+    if (android) {
+      const count = await invoke("copy_csv", { contents: lastResponse.csv });
+      el("status").textContent = `CSV をクリップボードにコピーしました（${count} 文字）`;
+    } else {
+      const path = await invoke("save_csv", { contents: lastResponse.csv });
+      el("status").textContent = path ? `CSV を保存しました: ${path}` : "CSV の保存をキャンセルしました";
+    }
   } catch (error) {
-    el("status").textContent = `CSV の保存に失敗: ${error}`;
+    el("status").textContent = `CSV の出力に失敗: ${error}`;
   } finally {
     el("csv").disabled = false;
   }
@@ -308,7 +314,8 @@ async function init() {
   try {
     const os = await invoke("platform");
     if (os === "android") {
-      el("csv").hidden = true;
+      android = true;
+      el("csv").textContent = "CSV コピー";
     }
   } catch {
     // 取得できなくても CSV ボタンは残す。

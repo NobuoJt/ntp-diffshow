@@ -8,7 +8,7 @@
 - フロント: `https://ntpdiff.nobuo.pgw.jp/`（Cloudflare Pages `ntp-diffshow.pages.dev`）。
 - API: `https://ntp.nobuo.pgw.jp/v2?host=<FQDN>`。Express で `127.0.0.1:3001` を待受。
 - native: `native/` の Rust コア + CLI。API を介さず端末から NTP へ直接問い合わせる。
-- 本体バージョン: `../package.json` の `version`（2026-12-13 時点 `2.5.0`）。`native/` は独立 semver。
+- 本体バージョン: `../package.json` の `version`（2026-12-13 時点 `2.6.0`）。`native/` は独立 semver。
 
 ## 開発
 

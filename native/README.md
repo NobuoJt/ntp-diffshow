@@ -106,10 +106,35 @@ pnpm dlx @tauri-apps/cli@2 android build --apk --debug --target aarch64
 APK: `gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`
 
 - 実機は `--target aarch64`、エミュレータは `--target x86_64`。
-- リリース APK は未対応（署名鍵と `bundle.android` の設定が要る）。
-- Android では CSV 保存を隠している。SAF の content URI は `FilePath::as_path()` で
-  パスにならないため。共有 / クリップボード対応は今後。
+- Android の CSV はクリップボードへコピーする（`copy_csv`。書き込み後に読み戻して一致を確認）。
+  SAF の content URI は `FilePath::as_path()` でパスにならないため、ファイル保存は使わない。
 - モバイル回線では UDP 123 が遮断されることがある。Wi-Fi で確認する。
+
+リリース APK（署名）:
+
+```sh
+# 1. 署名鍵（初回のみ。リポジトリ外に置く）
+keytool -genkeypair -v \
+  -keystore ~/.local/share/ntp-diffshow/release.keystore \
+  -alias ntp-diffshow -keyalg RSA -keysize 4096 -validity 10000
+
+# 2. gen/android/keystore.properties（git 管理外）
+cat > native/app/gen/android/keystore.properties <<EOF
+storeFile=$HOME/.local/share/ntp-diffshow/release.keystore
+storePassword=...
+keyAlias=ntp-diffshow
+keyPassword=...
+EOF
+
+# 3. ビルド（`--debug` を付けない）
+pnpm dlx @tauri-apps/cli@2 android build --apk --target aarch64
+```
+
+APK: `gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk`
+
+- `keystore.properties` が無い場合は未署名の release APK になる。
+- 鍵とパスワードは `~/.local/share/ntp-diffshow/` に 600 で保管する。無くすと更新できない。
+- `versionName` / `versionCode` は `tauri.conf.json` の `version` から生成される。
 
 ## バージョン
 
