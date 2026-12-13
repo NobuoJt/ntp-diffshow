@@ -11,7 +11,7 @@
     "typecheck": "tsc -b",
     "licenses": "pnpm licenses list --prod --json > src/generated/licenses.json",
     "preview": "vite preview",
-    "test": "node --test test/"
+    "test": "node --test \"test/*.test.*\""
   },
   "dependencies": {
     "cors": "^2.8.5",
