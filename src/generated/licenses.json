@@ -64,19 +64,6 @@
       "description": "Robust call-bound JavaScript intrinsics, using `call-bind` and `get-intrinsic`."
     },
     {
-      "name": "commander",
-      "versions": [
-        "15.0.0"
-      ],
-      "paths": [
-        "/home/nobuo/Projects/ntp-diffshow/node_modules/.pnpm/commander@15.0.0/node_modules/commander"
-      ],
-      "license": "MIT",
-      "author": "TJ Holowaychuk",
-      "homepage": "https://github.com/tj/commander.js#readme",
-      "description": "the complete solution for node.js command-line programs"
-    },
-    {
       "name": "content-disposition",
       "versions": [
         "2.0.1"
@@ -840,20 +827,6 @@
       "description": "Manipulate the HTTP Vary header"
     }
   ],
-  "Unknown": [
-    {
-      "name": "http",
-      "versions": [
-        "0.0.1-security"
-      ],
-      "paths": [
-        "/home/nobuo/Projects/ntp-diffshow/node_modules/.pnpm/http@0.0.1-security/node_modules/http"
-      ],
-      "license": "Unknown",
-      "homepage": "https://github.com/npm/security-holder#readme",
-      "description": "security holding package"
-    }
-  ],
   "ISC": [
     {
       "name": "inherits",
@@ -905,21 +878,6 @@
       "author": "Isaac Z. Schlueter",
       "homepage": "https://github.com/npm/wrappy",
       "description": "Callback wrapping utility"
-    }
-  ],
-  "GPL-3.0": [
-    {
-      "name": "ntpclient",
-      "versions": [
-        "1.16.14"
-      ],
-      "paths": [
-        "/home/nobuo/Projects/ntp-diffshow/node_modules/.pnpm/ntpclient@1.16.14/node_modules/ntpclient"
-      ],
-      "license": "GPL-3.0",
-      "author": "Florian Imdahl",
-      "homepage": "https://github.com/ffflorian/node-packages#readme",
-      "description": "A TypeScript implementation of the NTP Client Protocol"
     }
   ],
   "BSD-3-Clause": [

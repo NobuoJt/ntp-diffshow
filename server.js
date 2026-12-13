@@ -1,6 +1,6 @@
 import express from 'express';
 import cors from 'cors';
-import { NTPClient } from 'ntpclient';
+import { queryNtp } from './lib/ntp.js';
 import http from 'http';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -53,8 +53,7 @@ app.get('/'+majorVersion, async (req, res) => {
   const host = req.query.host;
   if (!host) return res.status(400).json({ error: 'Host required', api_version: packageVersion });
   try {
-    const client = new NTPClient(host, 123);
-    const time = await client.getNetworkTime();
+    const time = await queryNtp(host);
     res.json({ time: time.toISOString(), host, api_version: packageVersion });
   } catch (e) {
     res.status(500).json({ error: e.message || String(e), api_version: packageVersion });
