@@ -8,7 +8,7 @@
 - フロント: `https://ntpdiff.nobuo.pgw.jp/`（Cloudflare Pages `ntp-diffshow.pages.dev`）。
 - API: `https://ntp.nobuo.pgw.jp/v2?host=<FQDN>`。Express で `127.0.0.1:3001` を待受。
 - native: `native/` の Rust コア + CLI。API を介さず端末から NTP へ直接問い合わせる。
-- 本体バージョン: `../package.json` の `version`（2026-12-13 時点 `2.7.0`）。`native/` は独立 semver。
+- 本体バージョン: `../package.json` の `version`（2026-12-13 時点 `2.8.0`）。`native/` は独立 semver。
 
 ## 開発
 
@@ -42,7 +42,7 @@ cargo run --release -- --samples 3 ntp.nict.jp
 | `src/` | Vite + React のフロント |
 | `server.js` | NTP 差分 API（Express） |
 | `native/` | PC 版の Rust コアと CLI（`native/README.md`） |
-| `native/app/` | Tauri v2 のデスクトップ / Android 版（表・グラフ・統計・CSV） |
+| `native/app/` | Tauri v2 のデスクトップ（Linux / Windows）/ Android 版（表・グラフ・統計・CSV） |
 | `test/` | `node --test` のテスト |
 | `../README.md` | 機能、CORS、開発・起動方法 |
 

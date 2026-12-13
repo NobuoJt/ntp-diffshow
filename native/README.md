@@ -11,7 +11,7 @@ Tauri（GUI）は同じ `core` を呼ぶ予定。Android も同じコアを JNI 
 |---|---|
 | `core/` | SNTP (RFC 4330) の送受信、時刻変換、差分統計。依存クレートなし |
 | `cli/` | 端末向けの実行ファイル `ntp-diffshow` |
-| `app/` | Tauri v2 のデスクトップ / Android 版（表・グラフ・統計・CSV） |
+| `app/` | Tauri v2 のデスクトップ（Linux / Windows）/ Android 版（表・グラフ・統計・CSV） |
 
 ## ビルドと実行
 
@@ -74,6 +74,26 @@ sudo pacman -S --needed webkit2gtk-4.1 libappindicator-gtk3 librsvg patchelf
 - CSV は Rust 側で生成し、保存ダイアログ（`tauri-plugin-dialog`）で書き出す。
 - `app/` はワークスペース外（`exclude = ["app"]`）。CI は `core` / `cli` だけを回す。
 - アイコンは `app/icons/icon.png`（SVG から `rsvg-convert` で生成）。
+
+## Windows (x64)
+
+Linux から MSVC ターゲットへクロスビルドする。LLVM（clang / lld / llvm-rc）と `cargo-xwin` が前提。
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+cargo install cargo-xwin --locked
+cd native
+./build-windows.sh
+```
+
+生成物: `app/target/x86_64-pc-windows-msvc/release/ntp-diffshow-app.exe`
+
+- 配布は exe 単体。WebView2 は Windows 10 / 11 に同梱されている。
+  WebView2Loader / VC++ ランタイムの追加 DLL は要らない。
+- `icons/icon.ico` は `icon.svg` から生成したもの（16〜256px）。Windows リソースに必要。
+- インストーラ（NSIS）は未対応。必要なら Windows 上で `cargo tauri build` を実行する。
+- 署名なしのため、初回起動時に SmartScreen の警告が出る場合がある。
+- `build-windows.sh` は cargo 2 ジョブ / `nice -n 10`。`CARGO_BUILD_JOBS` / `NICE_LEVEL` で調整する。
 
 ## Android
 
