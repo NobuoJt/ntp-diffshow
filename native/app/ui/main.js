@@ -8,6 +8,7 @@ let servers = [];
 let busy = false;
 let lastResponse = null;
 let android = false;
+let clockCells = [];
 
 function pad(value, width = 2) {
   return String(value).padStart(width, "0");
@@ -35,9 +36,16 @@ function tickClock() {
     el("estimated").textContent = "--:--:--.---";
     el("estimate-note").textContent = "—";
   }
-  for (const cell of document.querySelectorAll("[data-offset-ms]")) {
+  for (const cell of clockCells) {
     cell.textContent = timeText(now + Number(cell.dataset.offsetMs));
   }
+}
+
+// 画面のリフレッシュに合わせて更新する。100ms 間隔だとミリ秒の桁が
+// 1 フレームごとに進まず、カクついて見える。
+function loopClock() {
+  if (!document.hidden) tickClock();
+  requestAnimationFrame(loopClock);
 }
 
 function buildHosts() {
@@ -113,12 +121,14 @@ function offsetClass(offset) {
 function render(response) {
   const tbody = el("rows");
   tbody.replaceChildren();
+  const cells = [];
   for (const host of response.hosts) {
     const tr = document.createElement("tr");
     const best = host.best;
     if (best) {
       const timeCell = cell(timeText(Date.now() + best.offset_ms), "num");
       timeCell.dataset.offsetMs = String(best.offset_ms);
+      cells.push(timeCell);
       tr.append(
         cell(host.name),
         cell(signed(best.offset_ms), offsetClass(best.offset_ms)),
@@ -147,6 +157,7 @@ function render(response) {
     tbody.append(tr);
   }
   lastResponse = response;
+  clockCells = cells;
   renderStats(response.stats);
   drawChart();
 }
@@ -375,7 +386,7 @@ function drawChart() {
 
 async function init() {
   tickClock();
-  setInterval(tickClock, 100);
+  requestAnimationFrame(loopClock);
   el("run").addEventListener("click", refresh);
   el("csv").addEventListener("click", saveCsv);
   el("extra").addEventListener("keydown", (event) => {

@@ -164,7 +164,7 @@ APK: `gen/android/app/build/outputs/apk/universal/release/app-universal-release.
 
 ## バージョン
 
-- 製品版は `../package.json`（現在 `2.9.0`）。
+- 製品版は `../package.json`（現在 `2.9.1`）。
 - `app/` は製品版と同じ値（`Cargo.toml` / `tauri.conf.json`）。
 - `core/` / `cli/` は内部向けの独立 semver（`0.1.0`）。
 
