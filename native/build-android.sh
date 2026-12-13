@@ -16,4 +16,11 @@ export PATH="$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH"
 export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-1}"
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.workers.max=${GRADLE_WORKERS:-1} -Dorg.gradle.parallel=false -Dorg.gradle.jvmargs=-Xmx1024m"
 
+# Gradle / Kotlin の daemon はビルド後も 1〜2GB 常駐し続ける。常駐サービスを
+# 圧迫しないよう、終了時（失敗時も）に止める。
+cleanup_daemons() {
+  (cd gen/android && ./gradlew --stop >/dev/null 2>&1) || true
+}
+trap cleanup_daemons EXIT
+
 build_guard_run pnpm dlx @tauri-apps/cli@2 android build --apk "$@"

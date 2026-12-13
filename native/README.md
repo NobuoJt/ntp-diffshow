@@ -128,6 +128,7 @@ cd native
 `build-android.sh` は既定で cargo 1 ジョブ / Gradle 1 worker / `nice -n 10` /
 `ionice -c3`。`CARGO_BUILD_JOBS` / `GRADLE_WORKERS` / `NICE_LEVEL` で調整する。手で
 `pnpm dlx @tauri-apps/cli@2 android build` を叩くと全コアを使うので、常用はスクリプト経由にする。
+ビルド後は Gradle / Kotlin の daemon を止める（そのままだと 1〜2GB 常駐が残る）。
 
 開発機は本番サーバーを兼ねている。ビルドは `build-guard.sh` 経由で user systemd の
 cgroup（`MemoryHigh` 3G / `MemoryMax` 4G / `MemorySwapMax` 2G / `CPUWeight` 20）に
