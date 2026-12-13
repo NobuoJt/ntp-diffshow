@@ -26,6 +26,12 @@ API を単体で動かす場合:
 node server.js  # 127.0.0.1:3001
 ```
 
+| パス | 内容 |
+|---|---|
+| `GET /v2?host=<FQDN>` | NTP へ問い合わせて時刻と `api_version` を返す |
+| `GET /healthz` | 死活確認。NTP へは問い合わせない（外形監視用） |
+| `GET /` | 案内（404 JSON） |
+
 ## ネイティブ
 
 ```sh

@@ -25,6 +25,21 @@ test('GET / は 404 JSON を返す', async () => {
   }
 });
 
+test('GET /healthz は 200 で状態を返す', async () => {
+  const server = await listen();
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/healthz`);
+    const body = await res.json();
+    assert.equal(res.status, 200);
+    assert.equal(body.ok, true);
+    assert.ok(typeof body.api_version === 'string');
+    assert.ok(Number.isFinite(body.uptime_s));
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+  } finally {
+    await close(server);
+  }
+});
+
 test('GET /v2 は host 無しで 400 を返す', async () => {
   const server = await listen();
   try {

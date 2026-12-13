@@ -49,6 +49,11 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
+app.get('/healthz', (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ ok: true, api_version: packageVersion, uptime_s: Math.round(process.uptime()) });
+});
+
 app.get('/'+majorVersion, async (req, res) => {
   const host = req.query.host;
   if (!host) return res.status(400).json({ error: 'Host required', api_version: packageVersion });
