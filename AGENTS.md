@@ -29,6 +29,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 cargo run --release -- --samples 3 ntp.nict.jp
 cd app && cargo run   # Tauri（要 webkit2gtk-4.1）
+../build-android.sh --target aarch64   # Android release（低負荷）
 ```
 
 - 検証は `pnpm lint` → `pnpm typecheck` → `pnpm test` → `pnpm build` の順で通す。

@@ -9,13 +9,15 @@
   </head>
   <body>
     <header>
-      <div>
+      <div class="titles">
         <h1>NTP Diffshow</h1>
         <p class="sub">NTP サーバーとの時刻差分</p>
       </div>
-      <div class="clock">
-        <span class="label">ローカル時刻</span>
-        <span id="clock" class="mono">--:--:--.---</span>
+      <div class="clocks">
+        <span class="label">推定現在時刻</span>
+        <span id="estimated" class="mono estimate">--:--:--.---</span>
+        <span id="estimate-note" class="note">—</span>
+        <span class="local">ローカル <span id="clock" class="mono">--:--:--.---</span></span>
       </div>
     </header>
 
@@ -52,13 +54,13 @@
         <thead>
           <tr>
             <th>名前</th>
-            <th>ホスト</th>
             <th class="num">差分 (ms)</th>
+            <th>推定時刻</th>
+            <th>ホスト</th>
             <th class="num">遅延 (ms)</th>
             <th class="num">stratum</th>
             <th class="num">VN</th>
             <th>参照</th>
-            <th>サーバー時刻</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>

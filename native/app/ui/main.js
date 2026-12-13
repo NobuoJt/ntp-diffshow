@@ -25,8 +25,19 @@ function signed(value, digits = 3) {
 }
 
 function tickClock() {
-  const now = new Date();
-  el("clock").textContent = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}.${pad(now.getMilliseconds(), 3)}`;
+  const now = Date.now();
+  el("clock").textContent = timeText(now);
+  const stats = lastResponse?.stats;
+  if (stats) {
+    el("estimated").textContent = timeText(now + stats.filtered_avg_ms);
+    el("estimate-note").textContent = `ローカル ${signed(stats.filtered_avg_ms)} ms（1σ内平均）`;
+  } else {
+    el("estimated").textContent = "--:--:--.---";
+    el("estimate-note").textContent = "—";
+  }
+  for (const cell of document.querySelectorAll("[data-offset-ms]")) {
+    cell.textContent = timeText(now + Number(cell.dataset.offsetMs));
+  }
 }
 
 function buildHosts() {
@@ -104,28 +115,33 @@ function render(response) {
   tbody.replaceChildren();
   for (const host of response.hosts) {
     const tr = document.createElement("tr");
-    tr.append(cell(host.name), cell(host.host));
     const best = host.best;
     if (best) {
+      const timeCell = cell(timeText(Date.now() + best.offset_ms), "num");
+      timeCell.dataset.offsetMs = String(best.offset_ms);
       tr.append(
+        cell(host.name),
         cell(signed(best.offset_ms), offsetClass(best.offset_ms)),
+        timeCell,
+        cell(host.host),
         cell(best.delay_ms.toFixed(3), "num"),
         cell(String(best.stratum), "num"),
         cell(String(best.version), "num"),
         cell(best.reference_id),
-        cell(timeText(best.server_time_ms), "num"),
       );
       if (host.samples.length > 1) {
         tr.title = `${host.samples.length} サンプルのうち遅延最小を表示`;
       }
     } else {
       tr.append(
+        cell(host.name),
         cell("-", "num"),
+        cell("-", "num"),
+        cell(host.host),
         cell("-", "num"),
         cell("-", "num"),
         cell("-", "num"),
         cell(host.error ?? "エラー", "error"),
-        cell("-"),
       );
     }
     tbody.append(tr);
@@ -189,7 +205,47 @@ function drawChart() {
   const box = el("chart-box");
   const width = Math.max(320, Math.floor(box.clientWidth));
   const hosts = lastResponse.hosts;
-  const height = CHART.top + hosts.length * CHART.rowHeight + CHART.axisHeight;
+  const stats = lastResponse.stats;
+  const offsets = hosts.filter((host) => host.best).map((host) => host.best.offset_ms);
+
+  // 0ms ではなくサーバー間の散らばりが見えるように、データ範囲へ寄せる。
+  let lo;
+  let hi;
+  if (offsets.length === 0) {
+    lo = -5;
+    hi = 5;
+  } else {
+    lo = Math.min(...offsets);
+    hi = Math.max(...offsets);
+    const pad = Math.max(0.5, (hi - lo) * 0.15);
+    lo -= pad;
+    hi += pad;
+  }
+  if (hi - lo < 1) {
+    const middle = (lo + hi) / 2;
+    lo = middle - 0.5;
+    hi = middle + 0.5;
+  }
+
+  const narrow = width < 480;
+  const plotLeft = narrow ? 80 : CHART.left;
+  const plotRight = width - (narrow ? 62 : CHART.right);
+  const plotWidth = Math.max(plotRight - plotLeft, 1);
+  const maxTicks = Math.max(2, Math.floor(plotWidth / 52));
+  const span = hi - lo;
+  const step =
+    [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(
+      (candidate) => span / candidate <= maxTicks,
+    ) ?? 1000;
+  lo = Math.floor(lo / step) * step;
+  hi = Math.ceil(hi / step) * step;
+  if (lo === hi) hi = lo + step;
+
+  const rangeHeight = stats ? 30 : 0;
+  const rowsTop = CHART.top + rangeHeight;
+  const rowsBottom = rowsTop + hosts.length * CHART.rowHeight;
+  const height = rowsBottom + CHART.axisHeight;
+
   const dpr = window.devicePixelRatio || 1;
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
@@ -209,28 +265,44 @@ function drawChart() {
   const bad = color("--bad");
   const band = color("--band");
 
-  const stats = lastResponse.stats;
-  const offsets = hosts.filter((host) => host.best).map((host) => host.best.offset_ms);
-  let lo = Math.min(0, ...offsets);
-  let hi = Math.max(0, ...offsets);
-  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
-    lo = -5;
-    hi = 5;
-  }
-  const span = Math.max(hi - lo, 1);
-  const narrow = width < 480;
-  const plotLeft = narrow ? 80 : CHART.left;
-  const plotRight = width - (narrow ? 62 : CHART.right);
-  const plotWidth = Math.max(plotRight - plotLeft, 1);
-  const maxTicks = Math.max(2, Math.floor(plotWidth / 52));
-  const step = [5, 10, 20, 50, 100, 200, 500, 1000].find((candidate) => span / candidate <= maxTicks) ?? 1000;
-  lo = Math.floor(lo / step) * step;
-  hi = Math.ceil(hi / step) * step;
-  if (lo === hi) hi = lo + step;
-
   const x = (value) => plotLeft + ((value - lo) / (hi - lo)) * (plotRight - plotLeft);
-  const rowsTop = CHART.top;
-  const rowsBottom = rowsTop + hosts.length * CHART.rowHeight;
+
+  // サーバー間のレンジ（最速〜最遅）と 1σ 内平均。
+  if (stats) {
+    const y = CHART.top + 13;
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = muted;
+    ctx.fillText("レンジ", 4, y);
+
+    const fastestX = x(stats.fastest_ms);
+    const slowestX = x(stats.slowest_ms);
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 6;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(fastestX, y);
+    ctx.lineTo(slowestX, y);
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(fastestX, y - 6);
+    ctx.lineTo(fastestX, y + 6);
+    ctx.moveTo(slowestX, y - 6);
+    ctx.lineTo(slowestX, y + 6);
+    ctx.stroke();
+
+    ctx.fillStyle = text;
+    ctx.beginPath();
+    ctx.arc(x(stats.filtered_avg_ms), y, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.fillStyle = text;
+    ctx.fillText(`幅 ${stats.width_ms.toFixed(3)}`, width - 8, y);
+  }
 
   if (stats && stats.sigma_ms > 0) {
     drawBand(ctx, x, stats.avg_ms - stats.sigma_ms, stats.avg_ms + stats.sigma_ms, rowsTop, rowsBottom, band);
@@ -258,17 +330,19 @@ function drawChart() {
     ctx.moveTo(px, rowsTop);
     ctx.lineTo(px, rowsBottom);
     ctx.stroke();
-    ctx.fillStyle = tick === 0 ? text : muted;
-    ctx.fillText(`${tick > 0 ? "+" : ""}${tick}`, px, rowsBottom + 6);
+    ctx.fillStyle = Math.abs(tick) < 1e-9 ? text : muted;
+    ctx.fillText(`${tick > 0 ? "+" : ""}${Number(tick.toFixed(2))}`, px, rowsBottom + 6);
   }
 
-  ctx.strokeStyle = accent;
-  ctx.setLineDash([4, 4]);
-  ctx.beginPath();
-  ctx.moveTo(x(0), rowsTop);
-  ctx.lineTo(x(0), rowsBottom);
-  ctx.stroke();
-  ctx.setLineDash([]);
+  if (lo <= 0 && 0 <= hi) {
+    ctx.strokeStyle = accent;
+    ctx.setLineDash([4, 4]);
+    ctx.beginPath();
+    ctx.moveTo(x(0), rowsTop);
+    ctx.lineTo(x(0), rowsBottom);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
 
   ctx.textBaseline = "middle";
   hosts.forEach((host, index) => {

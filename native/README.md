@@ -48,9 +48,9 @@ origin 不一致・複数サンプルを検証する。実ネットワークに�
 
 ## Tauri（PC GUI）
 
-`app/` は Tauri v2 のデスクトップ版。表・分布グラフ・統計・CSV 保存を表示する。
-フロントは素の HTML / CSS / JS で、`withGlobalTauri` の `invoke` を直接呼ぶ
-（Node の依存を増やさない）。
+`app/` は Tauri v2 のデスクトップ / Android 版。表・分布グラフ・統計・CSV 保存・
+推定現在時刻を表示する。フロントは素の HTML / CSS / JS で、`withGlobalTauri` の
+`invoke` を直接呼ぶ（Node の依存を増やさない）。
 
 ```sh
 cd native/app
@@ -67,7 +67,10 @@ sudo pacman -S --needed webkit2gtk-4.1 libappindicator-gtk3 librsvg patchelf
 - `default_servers` は `public/ntp_servers.json` をビルド時に埋め込む。
 - `query_servers` はサーバーごとにスレッドを分け、`core::Client` で問い合わせる。
 - 追加ホストは画面の入力欄から。
-- 分布グラフは Canvas。0ms を基準に 5ms 刻みで、1σ / filtered 1σ の帯と σ 別の色を描く。
+- 推定現在時刻は「ローカル + 1σ内平均 diff」。100ms ごとに更新し、表の「推定時刻」も
+  サーバーごとの diff で同じくリアルタイムに動く。
+- 分布グラフは Canvas。軸はデータ範囲（0ms 固定ではない）に寄せ、上段に最速〜最遅の
+  レンジバーと 1σ内平均の位置を描く。行の点は 1σ からのずれで色を変える。
 - CSV は Rust 側で生成し、保存ダイアログ（`tauri-plugin-dialog`）で書き出す。
 - `app/` はワークスペース外（`exclude = ["app"]`）。CI は `core` / `cli` だけを回す。
 - アイコンは `app/icons/icon.png`（SVG から `rsvg-convert` で生成）。
@@ -92,16 +95,17 @@ cd native/app
 pnpm dlx @tauri-apps/cli@2 android init --ci --skip-targets-install
 ```
 
-ビルド:
+ビルド（低負荷スクリプト）:
 
 ```sh
-cd native/app
-export ANDROID_HOME=$HOME/Android/Sdk
-export NDK_HOME=$HOME/Android/Sdk/ndk/28.2.13676358
-export JAVA_HOME=$HOME/.local/opt/jdk-17.0.21.1+2
-export PATH=$JAVA_HOME/bin:$HOME/.cargo/bin:$PATH
-pnpm dlx @tauri-apps/cli@2 android build --apk --debug --target aarch64
+cd native
+./build-android.sh --target aarch64          # release
+./build-android.sh --debug --target x86_64   # エミュレータ
 ```
+
+`build-android.sh` は既定で cargo 2 ジョブ / Gradle 2 worker / `nice -n 10`。
+`CARGO_BUILD_JOBS` / `GRADLE_WORKERS` / `NICE_LEVEL` で調整する。手で
+`pnpm dlx @tauri-apps/cli@2 android build` を叩くと全コアを使うので、常用はスクリプト経由にする。
 
 APK: `gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`
 
@@ -127,7 +131,7 @@ keyPassword=...
 EOF
 
 # 3. ビルド（`--debug` を付けない）
-pnpm dlx @tauri-apps/cli@2 android build --apk --target aarch64
+native/build-android.sh --target aarch64
 ```
 
 APK: `gen/android/app/build/outputs/apk/universal/release/app-universal-release.apk`
