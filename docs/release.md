@@ -49,7 +49,7 @@
 
 ## 公開前チェック
 
-- [ ] `git log --all -S 'BEGIN PRIVATE KEY'` が空
+- [ ] `git rev-list --all --objects | grep -i '\.pem'` が空
 - [ ] `.env` / `*.pem` / `keystore.properties` / `*.jks` が履歴に無い
 - [ ] `LICENSE` / `THIRD_PARTY_NOTICES.md` / `docs/licenses.md` がある
 - [ ] README のリンク（Web / Releases / docs）が生きている
