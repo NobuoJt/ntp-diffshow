@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState,useMemo } from 'react'
+import { useCallback, useEffect, useState,useMemo } from 'react'
 import './App.css'
 import { NTPDistributionChart } from './NTPDistributionChart';
 import { HelpDialog } from './HelpDialog';
@@ -87,7 +87,6 @@ function App() {
   const [meta, setMeta] = useState<Record<string, unknown>[]>([])
   const [themeSettings, setThemeSettings] = useState<ThemeSettings>(() => readThemeSettings())
   const [activeDialog, setActiveDialog] = useState<'settings' | 'help' | null>(null)
-  const timerRef = useRef<number | null>(null)
   const closeDialog = useCallback(() => setActiveDialog(null), [])
 
   // テーマを適用して保存する（初回も含む）
@@ -191,11 +190,21 @@ function App() {
     return calcStats(results)
   }, [results])
 
-  // ローカル時刻を毎秒更新
+  // ローカル時刻を画面のリフレッシュに合わせて更新する
   useEffect(() => {
-    timerRef.current = window.setInterval(() => setNow(new Date()), 1)
+    let raf = 0
+    const loop = () => {
+      if (!document.hidden) setNow(new Date())
+      raf = window.requestAnimationFrame(loop)
+    }
+    const onVisible = () => {
+      if (!document.hidden) setNow(new Date())
+    }
+    raf = window.requestAnimationFrame(loop)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
+      window.cancelAnimationFrame(raf)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
