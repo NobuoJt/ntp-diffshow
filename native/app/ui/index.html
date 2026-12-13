@@ -86,6 +86,24 @@
       <div id="stats-grid" class="grid"></div>
     </section>
 
+    <footer class="app-footer">
+      <span>NTP Diffshow <span id="app-version" class="mono">v—</span></span>
+      <span>© 2026 NobuoJt · MIT License</span>
+      <button id="licenses" type="button" class="link-button">サードパーティ ライセンス</button>
+    </footer>
+
+    <dialog id="license-dialog" class="license-dialog">
+      <div class="license-head">
+        <h2>ライセンス</h2>
+        <form method="dialog">
+          <button type="submit" class="link-button">閉じる</button>
+        </form>
+      </div>
+      <p>NTP Diffshow — MIT License<br />© 2026 NobuoJt</p>
+      <p class="note">同梱の OSS（name version — license — repository）:</p>
+      <pre id="license-text">読み込み中…</pre>
+    </dialog>
+
     <script src="main.js"></script>
   </body>
 </html>

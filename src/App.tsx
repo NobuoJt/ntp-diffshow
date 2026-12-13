@@ -343,6 +343,10 @@ function App() {
           <button type="button" className="link-button" onClick={() => setActiveDialog('settings')}>設定</button>
           <span className="footer-sep">·</span>
           <button type="button" className="link-button" onClick={() => setActiveDialog('help')}>ヘルプ</button>
+          <span className="footer-sep">·</span>
+          <a className="footer-link" href="https://github.com/NobuoJt/ntp-diffshow/releases" target="_blank" rel="noreferrer">リリース</a>
+          <span className="footer-sep">·</span>
+          <a className="footer-link" href="https://github.com/NobuoJt/ntp-diffshow" target="_blank" rel="noreferrer">GitHub</a>
         </p>
       </footer>
       {activeDialog === 'settings' && (

@@ -353,3 +353,60 @@ button.secondary:disabled {
   display: block;
   width: 100%;
 }
+
+.app-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.link-button {
+  padding: 0;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.license-dialog {
+  width: min(720px, 92vw);
+  max-height: 82vh;
+  padding: 16px 18px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.license-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.license-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.license-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.license-dialog pre {
+  max-height: 52vh;
+  margin: 8px 0 0;
+  padding: 10px;
+  overflow: auto;
+  background: var(--bg);
+  border-radius: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}

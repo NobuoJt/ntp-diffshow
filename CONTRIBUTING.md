@@ -1,10 +1,35 @@
-# 開発ルール
+# コントリビュート
 
-このリポジトリは個人開発です。全体ルールは `~/server-build/docs/PROJECT-RULES.md` を参照。
+個人開発のプロジェクトです。Issue / Pull Request は歓迎しますが、応答は保証しません。
 
-- Node.js は **pnpm** を使う（`npm` / `yarn` を混在させない）。
-- 依存追加後は `pnpm install` し、`pnpm-lock.yaml` をコミットする。
-- 変更前に `pnpm run lint` / `pnpm run build` / `pnpm test`（ある場合）を通す。
+## 開発環境
+
+- Node.js 24 / pnpm 12
+- Rust 1.85+
+- ネイティブの前提は [docs/development.md](docs/development.md) を参照。
+
+## 変更前チェック
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+```sh
+cd native
+cargo fmt --all -- --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+## ルール
+
+- pnpm を使う（`npm` / `yarn` を混在させない）。
 - コミットは Conventional Commits: `<type>(<scope>): <要約>`。
-- 秘密情報（`.env`、webhook、トークン）をコミットしない。
-- 詳細な設計・実装手順はこのリポジトリ内に置く。
+- 依存を追加したら [docs/licenses.md](docs/licenses.md) の手順で一覧を再生成する。
+  GPL / AGPL の依存は追加しない。
+- 秘密情報（`.env`、鍵、keystore、トークン）をコミットしない。
+- テストはネットワークに依存させない。
+- 挙動を変えたら README / docs を同じコミットで更新する。

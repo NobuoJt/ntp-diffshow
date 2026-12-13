@@ -46,6 +46,8 @@ cargo test
 `core/tests/mock_server.rs` はローカル UDP サーバーを立て、オフセット・KoD・LI・
 origin 不一致・複数サンプルを検証する。実ネットワークには出ない。
 
+`./licenses.sh` で `third-party-licenses.txt` を更新する（`jq` が必要）。
+
 ## Tauri（PC GUI）
 
 `app/` は Tauri v2 のデスクトップ / Android 版。表・分布グラフ・統計・CSV 保存・
@@ -162,4 +164,8 @@ APK: `gen/android/app/build/outputs/apk/universal/release/app-universal-release.
 
 ## バージョン
 
-`native/` は独立した semver（現在 `0.1.0`）。製品全体の版は `../package.json`。
+- 製品版は `../package.json`（現在 `2.9.0`）。
+- `app/` は製品版と同じ値（`Cargo.toml` / `tauri.conf.json`）。
+- `core/` / `cli/` は内部向けの独立 semver（`0.1.0`）。
+
+アプリのフッターに版・MIT・サードパーティ ライセンス（`third-party-licenses.txt`）を表示する。

@@ -8,6 +8,9 @@ use tauri_plugin_dialog::DialogExt;
 /// Web 版と同じサーバー一覧をビルド時に埋め込む。
 const SERVERS_JSON: &str = include_str!("../../../public/ntp_servers.json");
 
+/// Rust 依存クレートのライセンス一覧（`native/licenses.sh` で生成）。
+const THIRD_PARTY_LICENSES: &str = include_str!("../../third-party-licenses.txt");
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 struct ServerEntry {
     name: String,
@@ -60,6 +63,16 @@ struct QueryResponse {
 #[tauri::command]
 fn platform() -> &'static str {
     std::env::consts::OS
+}
+
+#[tauri::command]
+fn version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
+
+#[tauri::command]
+fn third_party_licenses() -> &'static str {
+    THIRD_PARTY_LICENSES
 }
 
 #[tauri::command]
@@ -290,6 +303,8 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .invoke_handler(tauri::generate_handler![
             platform,
+            version,
+            third_party_licenses,
             default_servers,
             query_servers,
             save_csv,

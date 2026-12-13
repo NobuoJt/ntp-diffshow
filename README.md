@@ -1,142 +1,79 @@
 # NTP Diff Show
 
-> 詳細・運用メモ: [docs/README.md](docs/README.md)
+指定した NTP サーバーとの時刻差分を表示するツール。Web 版と、サーバーを介さず
+端末から直接 NTP へ問い合わせるネイティブ版（Windows / Android）がある。
 
-このアプリは、指定したNTPサーバーから一回限り正確な時刻を取得し、ローカル時刻と比較・統計・グラフ・CSV出力を行うWebアプリです。
+- Web: <https://ntpdiff.nobuo.pgw.jp/>
+- ダウンロード: <https://github.com/NobuoJt/ntp-diffshow/releases>
 
-## 主な機能
+## 機能
 
-- NTPサーバーリスト（別ファイル指定）から時刻を取得
-- 毎秒更新のローカル時刻表示
-- サーバーごとに取得時刻・diff・偏差・シグマ（色分け）・グラフ表示
-- 2シグマ・1シグマ外を排除した偏差表示
-- 取得時メタデータの表示
-- すべてのデータをCSVで出力
-- 設定（UI テーマ / カラーモード）とヘルプ（バージョン・ライセンス・OSS 一覧）
+- サーバーごとの差分・遅延・stratum・参照 ID
+- サーバー間の統計（平均 / σ / 1σ内平均 / 最速 / 最遅 / 幅）と分布グラフ
+- 「ローカル + 1σ内平均」による推定現在時刻（リアルタイム）
+- 複数サンプルから遅延最小を採用（ネイティブ）
+- CSV 出力（Web は画面表示、ネイティブはファイル保存 / クリップボード）
+- UI テーマとカラーモード（Web）
+- 日本語 UI
 
-## 設定・ヘルプ・ライセンス
+## ダウンロード
 
-- 画面右上とフッターの「設定」から、UI テーマ（オリジナル / マテリアルデザイン / デジタル庁 / smartHR）と
-  カラーモード（自動 / ライト / ダーク）を選べる。選択内容は `localStorage` に保存し、
-  `data-theme` / `data-color-mode` と `color-scheme` / `<meta name="theme-color">` に反映する。
-  テーマ定義は `src/theme.ts`、配色は `src/index.css` の CSS 変数に集約している。
-- 「ヘルプ」には使い方、本体バージョン、`Service Worker: なし`、`© 2026 NobuoJt`、
-  本体ライセンス（`package.json` の `license`）、使用 OSS の折りたたみ一覧を表示する。
-- OSS 一覧は手書きせず `pnpm licenses`（`pnpm licenses list --prod --json > src/generated/licenses.json`）
-  で生成し、`src/generated/licenses.json` をコミットする。
-- 現在の本体バージョンは `package.json` の `version`（2.8.0）。
+| 版 | 入手方法 |
+|---|---|
+| Web | <https://ntpdiff.nobuo.pgw.jp/> |
+| Windows x64 | Releases の `ntp-diffshow-windows-x64.zip` |
+| Android (arm64) | Releases の `ntp-diffshow-arm64-release.apk` |
 
-## ネイティブ版（PC / Android）
+- Windows は WebView2 同梱の Windows 10 / 11 で動く。署名なしのため、初回起動時に
+  SmartScreen の警告が出る場合がある。
+- Android は 8.0（API 24）以上。モバイル回線では UDP 123 が遮断されることがあるため、
+  Wi-Fi での利用を推奨する。
 
-サーバー API を介さず、端末から NTP へ直接問い合わせる Rust 実装を `native/` に置いている。
+## 使い方
+
+1. サーバー一覧（既定は `public/ntp_servers.json` の 13 台）から取得する。
+2. 「差分」はサーバー時刻 − ローカル時刻。正ならローカルが遅れている。
+3. ネイティブ版は「サンプル」回数だけ問い合わせ、遅延が最小のサンプルを採用する。
+4. 推定現在時刻は「ローカル + 1σ内平均 diff」。表の「推定時刻」もサーバーごとの diff で動く。
+5. CSV は Web では画面に表示、Windows では保存ダイアログ、Android ではクリップボードへコピーする。
+
+詳しい操作とトラブルシューティングは [docs/user-guide.md](docs/user-guide.md)。
+
+## 構成
+
+| パス | 内容 |
+|---|---|
+| `src/` | Web フロント（Vite + React） |
+| `server.js` / `lib/ntp.js` | NTP 差分 API（Express）と SNTP クライアント |
+| `native/core` | Rust の SNTP クライアントと統計（依存クレートなし） |
+| `native/cli` | 端末向け CLI |
+| `native/app` | Tauri v2（Windows / Linux / Android） |
+| `test/` | Node.js のテスト |
+
+## 開発
+
+```sh
+pnpm install
+pnpm dev        # Web
+pnpm test       # Web / API
+pnpm build
+```
 
 ```sh
 cd native
-cargo run --release -- --samples 3 ntp.nict.jp   # CLI
-cd app && cargo run                              # Tauri（表・グラフ・統計・CSV）
+cargo test
+cd app && cargo run   # デスクトップ
 ```
 
-- `native/core`: SNTP クライアントと差分統計（依存クレートなし）。
-- `native/cli`: 端末向け `ntp-diffshow`。既定のサーバー一覧は `public/ntp_servers.json`。
-- `native/app`: Tauri v2。PC（Linux / Windows）と Android で同じ UI（表・グラフ・推定現在時刻・CSV）。
-  Windows は `native/build-windows.sh`、Android は `native/build-android.sh`（どちらも低負荷）。
+- Windows 版: `native/build-windows.sh`（cargo-xwin + LLVM）
+- Android 版: `native/build-android.sh`（Android SDK / NDK / JDK 17）
 
-## 現在
+前提・詳細は [docs/development.md](docs/development.md)、リリース手順は
+[docs/release.md](docs/release.md)。
 
-### クライアント部分: Cloudflare Pages
+## ライセンス
 
-- Vite + React でビルドした静的ファイルを Cloudflare Pages で配信。
-- `https://ntpdiff.nobuo.pgw.jp/` でアクセス可能。
-
-### API部分: systemd で直接実行
-
-API部分 `server.js` はコンテナ化せず、systemd で直接実行する。
-
-- unit: `nobuo-ntp-diffshow-api.service`
-- 待受: `127.0.0.1:3001`（要ループバック限定化）
-- nginx: `nobuo-ntp.conf`
-- endpoint: `https://ntp.nobuo.pgw.jp/v2?host=ntp.nict.jp`
-
-## 開発・起動方法
-
-```sh
-git clone git@github.com:NobuoJt/ntp-diffshow.git
-cd ntp-diffshow
-pnpm install
-pnpm run dev
-```
-
-検証と生成:
-
-```sh
-pnpm run lint
-pnpm run typecheck
-pnpm test
-pnpm run build
-pnpm licenses   # OSS 一覧を src/generated/licenses.json へ更新
-```
-
-API を直接動かす場合:
-
-```sh
-node server.js
-```
-
----
-
-## React + TypeScript + Vite テンプレート情報
-
-このテンプレートは、ViteでReactを動作させるための最小限の設定を提供し、HMR（ホットモジュールリプレースメント）やいくつかのESLintルールが含まれています。
-
-現在、2つの公式プラグインが利用可能です：
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) は、Fast Refreshのために[Babel](https://babeljs.io/)を使用します
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) は、Fast Refreshのために[SWC](https://swc.rs/)を使用します
-
-## ESLint設定の拡張
-
-本番アプリケーションを開発している場合、型に基づいたLintルールを有効にするために設定を更新することをお勧めします：
-
-```js
-export default tseslint.config({
-  extends: [
-    // ...tseslint.configs.recommendedを削除し、これに置き換えます
-    ...tseslint.configs.recommendedTypeChecked,
-    // より厳密なルールを使用するには、これを代わりに使用します
-    ...tseslint.configs.strictTypeChecked,
-    // オプションで、スタイルに関するルールを追加するには、これを追加します
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  languageOptions: {
-    // 他のオプション...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
-
-また、React専用のLintルールのために、[eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x)と[eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom)をインストールすることもできます：
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  plugins: {
-    // react-xとreact-domプラグインを追加
-    'react-x': reactX,
-    'react-dom': reactDom,
-  },
-  rules: {
-    // 他のルール...
-    // 推奨されるTypeScriptルールを有効にします
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
-
----
+- 本プロジェクト: MIT（[LICENSE](LICENSE)）
+- 同梱 OSS: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)、
+  Web は `src/generated/licenses.json`、ネイティブは `native/third-party-licenses.txt`
+- 方針と再生成方法: [docs/licenses.md](docs/licenses.md)

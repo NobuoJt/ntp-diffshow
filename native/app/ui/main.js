@@ -395,6 +395,24 @@ async function init() {
     // 取得できなくても CSV ボタンは残す。
   }
   try {
+    el("app-version").textContent = `v${await invoke("version")}`;
+  } catch {
+    // バージョンが取れなくても表示は続ける。
+  }
+  el("licenses").addEventListener("click", async () => {
+    const dialog = el("license-dialog");
+    const pre = el("license-text");
+    if (!pre.dataset.loaded) {
+      try {
+        pre.textContent = await invoke("third_party_licenses");
+        pre.dataset.loaded = "1";
+      } catch (error) {
+        pre.textContent = `ライセンスの取得に失敗: ${error}`;
+      }
+    }
+    dialog.showModal();
+  });
+  try {
     servers = await invoke("default_servers");
   } catch (error) {
     el("status").textContent = `サーバー一覧の読み込みに失敗: ${error}`;
