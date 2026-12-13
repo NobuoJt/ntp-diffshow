@@ -44,8 +44,10 @@ cargo run          # デスクトップ
 
 - Windows x64: `native/build-windows.sh`
 - Android: `native/build-android.sh --target aarch64`
-- どちらも cargo 2 ジョブ / Gradle 2 worker / `nice -n 10` に絞ってある。
-  `CARGO_BUILD_JOBS` / `GRADLE_WORKERS` / `NICE_LEVEL` で調整する。
+- どちらも cargo 1 ジョブ / Gradle 1 worker / `nice -n 10` / `ionice -c3` に絞り、
+  cgroup のメモリ上限（既定 4G）の中でビルドする。開発機が本番サーバーを兼ねるため、
+  時間より常駐サービスを守ることを優先する。最適化度は落とさない。
+  `CARGO_BUILD_JOBS` / `GRADLE_WORKERS` / `NICE_LEVEL` / `BUILD_MEMORY_MAX` で調整する。
 - 詳細は [native/README.md](../native/README.md)。
 
 ## 構成

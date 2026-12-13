@@ -95,7 +95,7 @@ cd native
 - `icons/icon.ico` は `icon.svg` から生成したもの（16〜256px）。Windows リソースに必要。
 - インストーラ（NSIS）は未対応。必要なら Windows 上で `cargo tauri build` を実行する。
 - 署名なしのため、初回起動時に SmartScreen の警告が出る場合がある。
-- `build-windows.sh` は cargo 2 ジョブ / `nice -n 10`。`CARGO_BUILD_JOBS` / `NICE_LEVEL` で調整する。
+- `build-windows.sh` は cargo 1 ジョブ / `nice -n 10` / `ionice -c3`。`CARGO_BUILD_JOBS` / `NICE_LEVEL` で調整する。
 
 ## Android
 
@@ -125,9 +125,20 @@ cd native
 ./build-android.sh --debug --target x86_64   # エミュレータ
 ```
 
-`build-android.sh` は既定で cargo 2 ジョブ / Gradle 2 worker / `nice -n 10`。
-`CARGO_BUILD_JOBS` / `GRADLE_WORKERS` / `NICE_LEVEL` で調整する。手で
+`build-android.sh` は既定で cargo 1 ジョブ / Gradle 1 worker / `nice -n 10` /
+`ionice -c3`。`CARGO_BUILD_JOBS` / `GRADLE_WORKERS` / `NICE_LEVEL` で調整する。手で
 `pnpm dlx @tauri-apps/cli@2 android build` を叩くと全コアを使うので、常用はスクリプト経由にする。
+
+開発機は本番サーバーを兼ねている。ビルドは `build-guard.sh` 経由で user systemd の
+cgroup（`MemoryHigh` 3G / `MemoryMax` 4G / `MemorySwapMax` 2G / `CPUWeight` 20）に
+入れて走らせるので、上限に達したときに落ちるのはビルドだけになる。時間はかかってよいが
+最適化は落とさない（release の既定 `opt-level = 3`）。cargo の並列度は
+`native/.cargo/config.toml` で 1 に固定してある。上限は `BUILD_MEMORY_MAX` /
+`BUILD_MEMORY_HIGH` / `BUILD_MEMORY_SWAP_MAX` / `BUILD_CPU_WEIGHT` で変える。
+
+`.cargo/config.toml` は実行時のカレントディレクトリから親をたどって読まれる。
+`native/` か `native/app/` に `cd` してから cargo を叩く（リポジトリ直下から
+`--manifest-path` で指定すると並列度の制限は効かない）。
 
 APK: `gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk`
 
