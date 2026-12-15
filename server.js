@@ -25,6 +25,8 @@ const allowedOrigins = [
 const pagesDevPattern = /^https:\/\/.*\.ntp-diffshow\.pages\.dev$/;
 // https://<sub>.nobuo.pgw.jp（Pages カスタムドメイン・nginx 終端）にマッチします
 const nobuoPattern = /^https:\/\/[a-z0-9-]+\.nobuo\.pgw\.jp$/;
+// https://<sub>.ogaserve.pgw.jp（nginx の互換エイリアス）にマッチします
+const ogaservePattern = /^https:\/\/[a-z0-9-]+\.ogaserve\.pgw\.jp$/;
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -35,7 +37,8 @@ const corsOptions = {
       !origin ||
       allowedOrigins.includes(origin) ||
       pagesDevPattern.test(origin) ||
-      nobuoPattern.test(origin)
+      nobuoPattern.test(origin) ||
+      ogaservePattern.test(origin)
     ) {
       callback(null, true);
     } else {

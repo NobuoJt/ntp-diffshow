@@ -61,3 +61,34 @@ test('未知パスは 404 を返す（API 専用）', async () => {
     await close(server);
   }
 });
+
+test('nobuo / ogaserve のサブドメイン Origin を許可する', async () => {
+  const server = await listen();
+  try {
+    for (const origin of [
+      'https://ntp.nobuo.pgw.jp',
+      'https://ntp.ogaserve.pgw.jp',
+    ]) {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/healthz`, {
+        headers: { Origin: origin },
+      });
+      assert.equal(res.status, 200, origin);
+      assert.equal(res.headers.get('access-control-allow-origin'), origin);
+    }
+  } finally {
+    await close(server);
+  }
+});
+
+test('許可しない Origin は CORS エラーで拒否する', async () => {
+  const server = await listen();
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/healthz`, {
+      headers: { Origin: 'https://evil.example' },
+    });
+    assert.equal(res.status, 500);
+    assert.equal(res.headers.get('access-control-allow-origin'), null);
+  } finally {
+    await close(server);
+  }
+});
