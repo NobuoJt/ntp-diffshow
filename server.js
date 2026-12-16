@@ -42,7 +42,9 @@ const corsOptions = {
     ) {
       callback(null, true);
     } else {
-      callback(new Error('CORSエラー: このドメインからのアクセスは許可されていません。('+origin)+")");
+      const error = new Error(`CORSエラー: このドメインからのアクセスは許可されていません。(${origin})`);
+      error.status = 403;
+      callback(error);
     }
   },
   methods: ['GET', 'POST', 'OPTIONS'],
@@ -51,6 +53,15 @@ const corsOptions = {
 };
 
 app.use(cors(corsOptions));
+
+// CORS 拒否を Express 既定の 500 ではなく 403 JSON で返す。
+app.use((err, _req, res, next) => {
+  if (err && err.status === 403) {
+    res.status(403).json({ error: err.message, api_version: packageVersion });
+    return;
+  }
+  next(err);
+});
 
 app.get('/healthz', (req, res) => {
   res.set('Cache-Control', 'no-store');

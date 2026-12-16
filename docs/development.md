@@ -32,6 +32,8 @@ node server.js  # 127.0.0.1:3001
 | `GET /healthz` | 死活確認。NTP へは問い合わせない（外形監視用） |
 | `GET /` | 案内（404 JSON） |
 
+許可しない `Origin` からのリクエストは CORS エラー（403 JSON、`api_version` 付き）で拒否する。
+
 ## ネイティブ
 
 ```sh
